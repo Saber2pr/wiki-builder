@@ -1,0 +1,19 @@
+package.json
+  s_1cae13d6ddc4e7::t_de2b4ea37ebf45 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9adf4f841ebcb496ef94a262b0a23d4f2da092ff",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "unknown"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
