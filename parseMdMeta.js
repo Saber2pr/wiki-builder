@@ -3,7 +3,7 @@ const FRONT_MATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 const sanitizeNav = (value = "") =>
   String(value)
     .trim()
-    .replace(/[^a-zA-Z0-9_-]/g, "");
+    .replace(/[^a-zA-Z0-9_\p{Script=Han}-]/gu, "");
 
 const parseMetaBlock = (raw = "") => {
   const meta = {};
