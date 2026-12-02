@@ -1,0 +1,21 @@
+parseMdMeta.js
+  s_1cae13d6ddc4e7::t_661f0047d7fae7 6
+dist/index.js
+  s_1cae13d6ddc4e7::t_8b3ff449492d6d 229648
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8b18b7f1a727ff21c6c787c2d1826cc89612ed83",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
