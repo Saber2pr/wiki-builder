@@ -30,6 +30,25 @@ In the git repo, just write markdown files, and support tree directory level gen
 
 When CI is built, it will be compiled into HTML static files, which is SEO friendly.
 
+### Navigation metadata
+
+Add front matter at the start of a Markdown file:
+
+```md
+---
+nav: tutorials
+navTitle: 教程
+---
+```
+
+`nav` identifies the navigation group and URL path (for example, `/tutorials/.../`).
+`navTitle` sets its menu label; when omitted or empty, the label falls back to `nav`.
+Files with the same `nav` share one menu item. The first nonempty `navTitle` found
+for that group is used across the site, so keep titles consistent within a group.
+Without `nav`, files keep the default `posts` behavior.
+
+Custom labels require the wiki frontend template with `__navTitles` support.
+
 ## More config
 
 ```yml
