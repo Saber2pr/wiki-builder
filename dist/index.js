@@ -232871,6 +232871,7 @@ async function main() {
   const navSet = new Set(["posts"]);
   const navByPath = {};
   const navFirst = {};
+  const navTitles = Object.create(null);
 
   for (const file of files) {
     const { meta, body } = parseMdMeta(file.content);
@@ -232879,6 +232880,9 @@ async function main() {
     file.nav = sanitizeNav(meta.nav) || "posts";
     if (file.nav !== "posts") {
       navSet.add(file.nav);
+      if (meta.navtitle && !Object.hasOwn(navTitles, file.nav)) {
+        navTitles[file.nav] = meta.navtitle;
+      }
     }
     const relPath = getBlogRelPath(file.path);
     navByPath[relPath] = file.nav;
@@ -232956,7 +232960,7 @@ async function main() {
     const navHeaderLinks = navList
       .map(
         (nav) =>
-          `<a class="ssr-topheader-a" href="${basename}/${nav}/${navFirst[nav] || ""}/">${nav}</a>`,
+          `<a class="ssr-topheader-a" href="${basename}/${nav}/${navFirst[nav] || ""}/">${escapeHtml(navTitles[nav] || nav)}</a>`,
       )
       .join("\n    ");
 
@@ -233154,6 +233158,7 @@ async function main() {
     <script>
     window.__navlist = ${JSON.stringify(navList)}
     window.__navFirst = ${JSON.stringify(navFirst)}
+    window.__navTitles = ${JSON.stringify(navTitles).replace(/</g, "\\u003c")}
     window.__nav = "${pageNav}"
     window.__title = "${parseTitle(seoTitle)}"
     window.__backgroundImage = ""
