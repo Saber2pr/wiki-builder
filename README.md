@@ -49,6 +49,34 @@ Without `nav`, files keep the default `posts` behavior.
 
 Custom labels require the wiki frontend template with `__navTitles` support.
 
+### HTML language and article dates
+
+Generated HTML separates the main content (`main` and `article`) from the header
+navigation (`header`/`nav`) and article directory (`aside`/`nav`). Existing CSS
+classes and article URLs are preserved. These changes apply to the static HTML;
+the wiki frontend's own React markup is managed by its separate repository.
+
+Set `lang` in Markdown front matter to override the language for a page:
+
+```md
+---
+lang: zh-CN
+---
+```
+
+For the site default, set the Action's `lang` input (for example, `zh-CN` or `en`).
+Without that input, the home Markdown's `lang` is used. Otherwise a `/zh` or `/en`
+basename (including locale variants such as `/zh-Hant`) determines the language;
+other paths default to `en`.
+
+Article publication dates come from the first Git commit affecting the file,
+following renames; modification dates come from the latest commit. The builder
+outputs visible `time` elements, article date meta tags and `BlogPosting` JSON-LD.
+Git dates are a fallback for publication history, not a record of when the page
+first went live. Use `fetch-depth: 0` to supply full history. Shallow checkouts
+omit the publication date, and files without history omit dates entirely.
+The home page and 404 page do not receive article date metadata.
+
 ## More config
 
 ```yml
@@ -57,6 +85,7 @@ Custom labels require the wiki frontend template with `__navTitles` support.
     fetch-depth: 0
 - uses: Saber2pr/wiki-builder@v0.0.90
   with:
+    lang: zh-CN # optional, default HTML language; Markdown lang overrides this
     cname: saber2pr.top # optional, your website cname
     gaId: G-XXX # optional, your google analytics gid 
     gaAdId: ca-pub-XXX # optional, your google adsense id

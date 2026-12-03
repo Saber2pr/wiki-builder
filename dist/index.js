@@ -22,7 +22,7 @@ module.exports = webpackEmptyContext;
 
 const fs = __nccwpck_require__(7147);
 const path = __nccwpck_require__(1017);
-const { execSync } = __nccwpck_require__(2081);
+const { execFileSync } = __nccwpck_require__(2081);
 const crc = __nccwpck_require__(3345);
 const moment = __nccwpck_require__(9623);
 
@@ -41,8 +41,8 @@ function getAllMdFiles(dir, fileList = []) {
     const stat = fs.statSync(filePath);
 
     if (stat.isDirectory()) {
-      // 跳过.git目录
-      if (file !== ".git") {
+      // Skip repository metadata, isolated checkouts and dependencies.
+      if (![".git", ".worktrees", "node_modules"].includes(file)) {
         getAllMdFiles(filePath, fileList);
       }
     } else if (path.extname(file) === ".md") {
@@ -70,47 +70,49 @@ function convertPathToMd5Key(path) {
     .join("/");
 }
 
-function getLastCommitTime(filePath) {
+function getCommitDates(filePath) {
   try {
     // 仓库根路径
-    const gitRoot = execSync("git rev-parse --show-toplevel", {
+    const gitRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
       encoding: "utf8",
+      cwd: path.dirname(path.resolve(filePath)),
     }).trim();
 
     // 绝对路径 & 相对路径
-    const absPath = path.resolve(filePath);
+    const absPath = fs.realpathSync(filePath);
     const relPath = path.relative(gitRoot, absPath);
 
     // ⚠️ 在仓库根目录执行命令
     const options = { cwd: gitRoot, encoding: "utf8" };
 
     // 检查是否被跟踪
-    execSync(`git ls-files --error-unmatch "${relPath}"`, options);
+    execFileSync("git", ["ls-files", "--error-unmatch", "--", relPath], options);
 
-    // 获取最后提交时间（使用相对路径）
-    const result = execSync(
-      `git log -1 --date=local --format="%cd" -- "${relPath}"`,
+    // Follow renames so a renamed article retains its original publication date.
+    const result = execFileSync(
+      "git", ["log", "--follow", "--format=%cI", "--", relPath],
       options
-    ).trim();
+    ).trim().split("\n").filter(Boolean);
 
-    return result || null;
+    const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], options).trim() === "true";
+    return result.length ? {
+      published: shallow ? null : result.at(-1),
+      modified: result[0],
+    } : null;
   } catch (error) {
     console.warn(`❌ 无法获取 ${filePath} 的提交时间: ${error.message}`);
     return null;
   }
 }
 
-/**
- * 主函数
- */
-function createMdGitTimesJson(targetDir) {
-  // 获取最后一次提交时间
-  const command = `git log -n 10`;
-  const logResult = execSync(command, {
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+function getLastCommitTime(filePath) {
+  return getCommitDates(filePath)?.modified || null;
+}
 
+/**
+ * Collect first/latest commit dates; publication is unknown in shallow checkouts.
+ */
+function createMdGitDatesJson(targetDir) {
   console.log(`正在扫描目录: ${targetDir}`);
 
   // 获取所有md文件
@@ -123,13 +125,11 @@ function createMdGitTimesJson(targetDir) {
 
   mdFiles.forEach((filePath) => {
     const relativePath = path.relative(targetDir, filePath);
-    const commitTime = getLastCommitTime(filePath);
+    const dates = getCommitDates(filePath);
 
     // 将路径转换为MD5格式的key
     const md5Key = convertPathToMd5Key(relativePath);
-    result[md5Key] = moment(commitTime).isValid()
-      ? moment(commitTime).unix()
-      : null;
+    result[md5Key] = dates;
     processedCount++;
 
     if (processedCount % 10 === 0) {
@@ -149,10 +149,18 @@ function createMdGitTimesJson(targetDir) {
   return result;
 }
 
+function createMdGitTimesJson(targetDir) {
+  return Object.fromEntries(Object.entries(createMdGitDatesJson(targetDir)).map(
+    ([key, dates]) => [key, dates ? moment(dates.modified).unix() : null],
+  ));
+}
+
 module.exports = {
   getAllMdFiles,
   convertPathToMd5Key,
   getLastCommitTime,
+  getCommitDates,
+  createMdGitDatesJson,
   createMdGitTimesJson,
 };
 
@@ -229637,6 +229645,27 @@ exports["default"] = _default;
 
 /***/ }),
 
+/***/ 8006:
+/***/ ((module) => {
+
+const resolvePageLanguage = (pageLanguage, siteLanguage, basename = "") => {
+  const prefix = basename.split("/").filter(Boolean)[0] || "";
+  const pathLanguage = /^(zh|en)(-[a-z0-9]+)*$/i.test(prefix) ? prefix : "";
+  for (const value of [pageLanguage, siteLanguage, pathLanguage, "en"]) {
+    if (!value) continue;
+    try {
+      return Intl.getCanonicalLocales(String(value).trim())[0];
+    } catch {
+      // Invalid front matter/input must not produce a malformed lang attribute.
+    }
+  }
+};
+
+module.exports = { resolvePageLanguage };
+
+
+/***/ }),
+
 /***/ 6235:
 /***/ ((module) => {
 
@@ -232765,8 +232794,9 @@ const {
   createHtml404,
   parseTitle,
 } = __nccwpck_require__(2504);
-const { createMdGitTimesJson } = __nccwpck_require__(6610);
+const { createMdGitDatesJson } = __nccwpck_require__(6610);
 const { parseMdMeta, sanitizeNav, escapeHtml } = __nccwpck_require__(6235);
+const { resolvePageLanguage } = __nccwpck_require__(8006);
 
 const converter = new showdown.Converter();
 
@@ -232785,6 +232815,7 @@ const buildNavList = (navSet) =>
 
 async function main() {
   const basename = core.getInput("basename") || "";
+  const siteLanguage = core.getInput("lang");
   const cname = core.getInput("cname");
   const gaId = core.getInput("gaId");
   const gaAdId = core.getInput("gaAdId");
@@ -232805,7 +232836,7 @@ async function main() {
 
   let timeMap = {};
   try {
-    timeMap = createMdGitTimesJson(process.cwd());
+    timeMap = createMdGitDatesJson(process.cwd());
   } catch (error) {
     console.log(error);
   }
@@ -232818,6 +232849,8 @@ async function main() {
   const rootFiles = await fs.readdir(process.cwd());
   const homeFile = rootFiles.find((item) => /\.md$/.test(item));
   const appName = getMdName(homeFile);
+  const homeRaw = await fs.readFile(`./${appName}.md`, "utf-8");
+  const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
   // create blog, collect md files
   execSync(
@@ -232930,6 +232963,33 @@ async function main() {
     const seoTitle = pageMeta.title || title;
     const seoKeywords = pageMeta.keywords || "";
     const seoDescription = pageMeta.description || "";
+    const language = resolvePageLanguage(
+      pageMeta.lang, siteLanguage || homeMeta.lang, basename,
+    );
+    const isArticle = !isIndex && fPath !== "/404" && fPath !== `/blog/${appName}.md`;
+    const dates = isArticle ? timeMap[md5Id] : null;
+    const isChinese = language.startsWith("zh");
+    const dateParts = [];
+    if (dates?.published) {
+      dateParts.push(`${isChinese ? "发布于" : "Published"} <time datetime="${dates.published}">${dates.published.slice(0, 10)}</time>`);
+    }
+    if (dates?.modified && dates.modified !== dates.published) {
+      dateParts.push(`${isChinese ? "更新于" : "Updated"} <time datetime="${dates.modified}">${dates.modified.slice(0, 10)}</time>`);
+    }
+    const dateMarkup = dateParts.length
+      ? `<p class="ssr-content-dates">${dateParts.join(" · ")}</p>` : "";
+    const dateMetadata = dates
+      ? `${dates.published ? `<meta property="article:published_time" content="${dates.published}">` : ""}
+    <meta property="article:modified_time" content="${dates.modified}">
+    <script type="application/ld+json">${JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "BlogPosting",
+      headline: seoTitle,
+      inLanguage: language,
+      ...(dates.published ? { datePublished: dates.published } : {}),
+      dateModified: dates.modified,
+    }).replace(/</g, "\\u003c")}</script>`
+      : "";
 
     const indexTitle =
       (pageMeta.title || (params_title && isIndex)) && isIndex
@@ -232966,9 +233026,14 @@ async function main() {
 
     let outHtml = template
       .replaceAll(`/__$basename$__`, basename)
+      .replace(/<html\b[^>]*>/i, (tag) =>
+        tag.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/ig, "")
+          .replace(/>$/, ` lang="${language}">`),
+      )
       .replace(
         "<head>",
         `<head>
+    ${dateMetadata}
     <style>
     html,
     body {
@@ -233103,6 +233168,12 @@ async function main() {
         padding: 1rem;
       }
 
+      .ssr-content-dates {
+        margin: 0 1rem;
+        color: #6d6d6d;
+        font-size: 0.875rem;
+      }
+
       #root-pre {
         width: 100vw;
         height: 100vh;
@@ -233170,23 +233241,26 @@ async function main() {
     window.__expandDirs = ${JSON.stringify(expandDirs)}
     window.__wiki = \`${wikiMd5}\`
     window.__blog = \`${encodeURIComponent(content)}\`
-    window.__updateTime = "${timeMap[md5Id] || ""}"
+    window.__updateTime = "${timeMap[md5Id] ? Math.floor(Date.parse(timeMap[md5Id].modified) / 1000) : ""}"
     window.__copyrightName = "${copyrightName || ""}"
     </script>`,
       )
       .replace(
         '<div id="root"></div>',
-        `<div id="root-pre"><div class="ssr-topheader">
+        `<div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
     <a class="ssr-topheader-a" href="${basename}/">${appName}</a>
     ${navHeaderLinks}
-    </div><div class="ssr-wiki">
-      <div class="ssr-wiki-content">
-        <h1 class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
-        <div class="ssr-content-main">${converter.makeHtml(content)}</div>
-      </div>
-      <div class="ssr-wiki-menu">
-        <div style="margin: 3rem 0 10rem">${wikiMenu}</div>
-      </div>
+    </nav></header><div class="ssr-wiki">
+      <main class="ssr-wiki-content">
+        <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">
+          <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
+          ${dateMarkup}
+          <div class="ssr-content-main">${converter.makeHtml(content)}</div>
+        </${isArticle ? "article" : "section"}>
+      </main>
+      <aside class="ssr-wiki-menu">
+        <nav aria-label="${isChinese ? "文章目录" : "Article navigation"}" style="margin: 3rem 0 10rem">${wikiMenu}</nav>
+      </aside>
     </div></div><div id="root"></div>`,
       );
 
@@ -233334,9 +233408,6 @@ async function main() {
       createSitemap(cname, basename, urls),
     );
   }
-
-  const homeRaw = await fs.readFile(`./${appName}.md`, "utf-8");
-  const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
   await fs.writeFile(
     path.join(process.cwd(), "404.html"),

@@ -1,0 +1,98 @@
+const assert = require("node:assert/strict");
+const { execFileSync, spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { test } = require("node:test");
+const { resolvePageLanguage } = require("../page-metadata");
+const { getCommitDates } = require("../get-md-git-times");
+const { getPathMd5Id } = require("../renderWikiMenu");
+
+test("page language respects overrides and recognizes Chinese site paths", () => {
+  assert.equal(resolvePageLanguage("ja", "zh-CN", "/zh"), "ja");
+  assert.equal(resolvePageLanguage("", "zh-cn", "/en"), "zh-CN");
+  assert.equal(resolvePageLanguage("", "", "/zh/"), "zh");
+  assert.equal(resolvePageLanguage("", "", "/zh-Hant"), "zh-Hant");
+  assert.equal(resolvePageLanguage("", "", "/en"), "en");
+  assert.equal(resolvePageLanguage('bad"lang', "", "/zh"), "zh");
+  assert.equal(resolvePageLanguage("", "", "/weekly"), "en");
+});
+
+test("generated HTML separates landmarks and publishes real Git dates", (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-semantic-html-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const repo = path.join(root, "repo");
+  fs.mkdirSync(repo);
+  const git = (args, cwd = repo, env = {}) => execFileSync("git", args, {
+    cwd, env: { ...process.env, ...env }, encoding: "utf8", stdio: "pipe",
+  });
+  git(["init", "-q"]);
+  git(["config", "user.name", "Test"]);
+  git(["config", "user.email", "test@example.com"]);
+  fs.mkdirSync(path.join(repo, "docs"));
+  fs.writeFileSync(path.join(repo, "Home.md"), "Welcome\n");
+  fs.writeFileSync(path.join(repo, "docs/旧标题.md"), "## 正文\n中文内容\n");
+  fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\n---\nEnglish content\n");
+  const commit = (message, date) => {
+    git(["add", "."]);
+    git(["commit", "-qm", message], repo, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+  };
+  const published = "2020-01-02T03:04:05+08:00";
+  const modified = "2022-03-04T05:06:07+08:00";
+  commit("publish", published);
+  fs.appendFileSync(path.join(repo, "docs/旧标题.md"), "更新的段落\n");
+  commit("update", "2021-02-03T04:05:06+08:00");
+  git(["mv", "docs/旧标题.md", "docs/新标题.md"]);
+  commit("rename", modified);
+  assert.deepEqual(getCommitDates(path.join(repo, "docs/新标题.md")), { published, modified });
+
+  // A shallow checkout cannot establish the first commit; never invent a publication date.
+  const shallow = path.join(root, "shallow");
+  git(["clone", "-q", "--depth", "1", `file://${repo}`, shallow]);
+  assert.deepEqual(getCommitDates(path.join(shallow, "docs/新标题.md")), { published: null, modified });
+  fs.writeFileSync(path.join(repo, "docs/untracked.md"), "No history\n");
+
+  const result = spawnSync(process.execPath, ["-e", `
+    const fs = require('node:fs');
+    const cp = require('node:child_process');
+    const exec = cp.execSync;
+    cp.execSync = (command, options) => {
+      if (command.startsWith('git ')) return Buffer.from('');
+      if (command.startsWith('curl ')) {
+        if (process.env.WIKI_TEMPLATE_TAR) {
+          fs.copyFileSync(process.env.WIKI_TEMPLATE_TAR, 'wiki-release.tar.gz');
+          return Buffer.from('');
+        }
+        fs.mkdirSync('release');
+        fs.writeFileSync('release/index.html', '<html lang="en" data-template="kept"><head><title>saber2prの窝</title></head><body><div id="root"></div></body></html>');
+        return Buffer.from('');
+      }
+      if (command.startsWith('tar ') && !process.env.WIKI_TEMPLATE_TAR) return Buffer.from('');
+      return exec(command, options);
+    };
+    require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
+  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "" }, encoding: "utf8" });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
+  const article = readPage("新标题");
+  assert.match(article, /<html\b[^>]* lang="zh">/);
+  if (!process.env.WIKI_TEMPLATE_TAR) assert.match(article, /data-template="kept"/);
+  assert.match(article, /<header class="ssr-topheader"><nav aria-label="主导航">/);
+  assert.match(article, /<main class="ssr-wiki-content">\s*<article aria-labelledby="ssr-page-title">/);
+  assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<nav aria-label="文章目录"/);
+  assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
+  assert.ok(article.includes(`window.__updateTime = "${Date.parse(modified) / 1000}"`));
+  assert.match(article, /<meta property="article:published_time" content="2020-01-02T03:04:05\+08:00">/);
+  const schema = JSON.parse(article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  assert.equal(schema.datePublished, published);
+  assert.equal(schema.dateModified, modified);
+  assert.equal(schema.inLanguage, "zh");
+  assert.match(readPage("english"), /lang="en-GB"/);
+  assert.doesNotMatch(readPage("untracked"), /article:published_time|datetime=|application\/ld\+json/);
+  for (const name of ["index.html", "404.html"]) {
+    const html = fs.readFileSync(path.join(repo, name), "utf8");
+    assert.match(html, /lang="zh"/);
+    assert.match(html, /<main /);
+    assert.doesNotMatch(html, /<article\b|article:published_time|datetime=|application\/ld\+json/);
+  }
+});
