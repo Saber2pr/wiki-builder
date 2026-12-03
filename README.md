@@ -64,10 +64,37 @@ lang: zh-CN
 ---
 ```
 
-For the site default, set the Action's `lang` input (for example, `zh-CN` or `en`).
-Without that input, the home Markdown's `lang` is used. Otherwise a `/zh` or `/en`
-basename (including locale variants such as `/zh-Hant`) determines the language;
-other paths default to `en`.
+The `<html lang="...">` value is resolved in this order:
+
+1. The current Markdown file's `lang` front matter.
+2. The Action's optional `lang` input (for example, `zh-CN` or `en`).
+3. The home Markdown file's `lang`, used as the site default when the Action input
+   is omitted.
+4. The first segment of `basename`, if it is `/zh`, `/en`, or a locale variant
+   such as `/zh-CN`, `/zh-Hant` or `/en-GB`.
+5. `en` if none of the above is configured or applicable.
+
+For example, with no `lang` configured in the Action or Markdown:
+
+| Action `basename` | Generated HTML declaration |
+| --- | --- |
+| `/zh` | `<html lang="zh">` |
+| `/zh-Hant` | `<html lang="zh-Hant">` |
+| `/en` | `<html lang="en">` |
+| `/weekly` or omitted | `<html lang="en">` |
+
+For a Chinese site, `lang` can therefore be omitted when `basename` is `/zh`:
+
+```yml
+with:
+  basename: /zh
+  # lang: zh-CN # optional: set this to explicitly declare Simplified Chinese
+```
+
+If the home Markdown declares `lang: zh-CN`, pages without their own language
+override inherit `zh-CN` instead of the `/zh` path's inferred `zh`. An explicit
+Action `lang` overrides that home-page default; a page's own front matter still
+takes priority.
 
 Article publication dates come from the first Git commit affecting the file,
 following renames; modification dates come from the latest commit. The builder
