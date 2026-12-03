@@ -2,7 +2,7 @@
 
 const fs = require("fs");
 const path = require("path");
-const { execSync } = require("child_process");
+const { execFileSync } = require("child_process");
 const crc = require("crc");
 const moment = require("moment");
 
@@ -21,8 +21,8 @@ function getAllMdFiles(dir, fileList = []) {
     const stat = fs.statSync(filePath);
 
     if (stat.isDirectory()) {
-      // 跳过.git目录
-      if (file !== ".git") {
+      // Skip repository metadata, isolated checkouts and dependencies.
+      if (![".git", ".worktrees", "node_modules"].includes(file)) {
         getAllMdFiles(filePath, fileList);
       }
     } else if (path.extname(file) === ".md") {
@@ -50,47 +50,49 @@ function convertPathToMd5Key(path) {
     .join("/");
 }
 
-function getLastCommitTime(filePath) {
+function getCommitDates(filePath) {
   try {
     // 仓库根路径
-    const gitRoot = execSync("git rev-parse --show-toplevel", {
+    const gitRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], {
       encoding: "utf8",
+      cwd: path.dirname(path.resolve(filePath)),
     }).trim();
 
     // 绝对路径 & 相对路径
-    const absPath = path.resolve(filePath);
+    const absPath = fs.realpathSync(filePath);
     const relPath = path.relative(gitRoot, absPath);
 
     // ⚠️ 在仓库根目录执行命令
     const options = { cwd: gitRoot, encoding: "utf8" };
 
     // 检查是否被跟踪
-    execSync(`git ls-files --error-unmatch "${relPath}"`, options);
+    execFileSync("git", ["ls-files", "--error-unmatch", "--", relPath], options);
 
-    // 获取最后提交时间（使用相对路径）
-    const result = execSync(
-      `git log -1 --date=local --format="%cd" -- "${relPath}"`,
+    // Follow renames so a renamed article retains its original publication date.
+    const result = execFileSync(
+      "git", ["log", "--follow", "--format=%cI", "--", relPath],
       options
-    ).trim();
+    ).trim().split("\n").filter(Boolean);
 
-    return result || null;
+    const shallow = execFileSync("git", ["rev-parse", "--is-shallow-repository"], options).trim() === "true";
+    return result.length ? {
+      published: shallow ? null : result.at(-1),
+      modified: result[0],
+    } : null;
   } catch (error) {
     console.warn(`❌ 无法获取 ${filePath} 的提交时间: ${error.message}`);
     return null;
   }
 }
 
-/**
- * 主函数
- */
-function createMdGitTimesJson(targetDir) {
-  // 获取最后一次提交时间
-  const command = `git log -n 10`;
-  const logResult = execSync(command, {
-    encoding: "utf8",
-    stdio: ["pipe", "pipe", "pipe"],
-  });
+function getLastCommitTime(filePath) {
+  return getCommitDates(filePath)?.modified || null;
+}
 
+/**
+ * Collect first/latest commit dates; publication is unknown in shallow checkouts.
+ */
+function createMdGitDatesJson(targetDir) {
   console.log(`正在扫描目录: ${targetDir}`);
 
   // 获取所有md文件
@@ -103,13 +105,11 @@ function createMdGitTimesJson(targetDir) {
 
   mdFiles.forEach((filePath) => {
     const relativePath = path.relative(targetDir, filePath);
-    const commitTime = getLastCommitTime(filePath);
+    const dates = getCommitDates(filePath);
 
     // 将路径转换为MD5格式的key
     const md5Key = convertPathToMd5Key(relativePath);
-    result[md5Key] = moment(commitTime).isValid()
-      ? moment(commitTime).unix()
-      : null;
+    result[md5Key] = dates;
     processedCount++;
 
     if (processedCount % 10 === 0) {
@@ -129,9 +129,17 @@ function createMdGitTimesJson(targetDir) {
   return result;
 }
 
+function createMdGitTimesJson(targetDir) {
+  return Object.fromEntries(Object.entries(createMdGitDatesJson(targetDir)).map(
+    ([key, dates]) => [key, dates ? moment(dates.modified).unix() : null],
+  ));
+}
+
 module.exports = {
   getAllMdFiles,
   convertPathToMd5Key,
   getLastCommitTime,
+  getCommitDates,
+  createMdGitDatesJson,
   createMdGitTimesJson,
 };
