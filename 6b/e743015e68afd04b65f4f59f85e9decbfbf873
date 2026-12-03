@@ -1,0 +1,38 @@
+page-metadata.js
+  s_1cae13d6ddc4e7::t_3a4e9bf106e40a 1-14
+index.js
+  s_1cae13d6ddc4e7::t_3a4e9bf106e40a 16,18,37,58,71-72,185-190,200,202-207,209-211,248-251,255,390-395,463,469,472-474,477-482
+  s_1cae13d6ddc4e7::t_9ce90bf7e0ce7b 191-199,201,208,475-476
+README.md
+  s_1cae13d6ddc4e7::t_d602cf1694ef80 52-79,88
+get-md-git-times.js
+  s_1cae13d6ddc4e7::t_4002b99df1b1f4 24,93
+  s_1cae13d6ddc4e7::t_9ce90bf7e0ce7b 58,71,77-81
+  s_1cae13d6ddc4e7::t_3a4e9bf106e40a 5,25,53,56,69,72-73,75,88-89,95,108,112,132-137,142-143
+  s_1cae13d6ddc4e7::t_d602cf1694ef80 62
+  s_1cae13d6ddc4e7::t_efe889c8c74bf0 90-91
+test/semantic-html.test.js
+  s_1cae13d6ddc4e7::t_d602cf1694ef80 84
+  s_1cae13d6ddc4e7::t_a1fbc6f360bf88 1-61,66-69,71-77,80-83,85-98
+  s_1cae13d6ddc4e7::t_4002b99df1b1f4 62-65,70,78-79
+action.yml
+  s_1cae13d6ddc4e7::t_3a4e9bf106e40a 14-16,58
+dist/index.js
+  s_1cae13d6ddc4e7::t_19d32145688d0b 25,44-45,73,76,78,82,89,91-93,95,97-101,108-111,113,115,128,132,152-157,162-163,229646-229666,232797,232799,232818,232839,232852-232853,232966-232992,233029-233032,233036,233171-233176,233244,233250,233253-233263
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6be743015e68afd04b65f4f59f85e9decbfbf873",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
