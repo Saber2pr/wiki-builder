@@ -1,0 +1,29 @@
+index.js
+  s_1cae13d6ddc4e7::t_374492025a2886 242
+renderWikiMenu.js
+  s_1cae13d6ddc4e7::t_374492025a2886 44,80-88,95,125,129
+test/nav-menu.test.js
+  s_1cae13d6ddc4e7::t_374492025a2886 1-36
+README.md
+  s_1cae13d6ddc4e7::t_9696118250e3a8 50-56
+test/nav-title.test.js
+  s_1cae13d6ddc4e7::t_9696118250e3a8 22-24,57,100-102
+dist/index.js
+  s_1cae13d6ddc4e7::t_441ac5c0c4247f 229768,229804-229812,229819,229849,229853,233032
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7a3b0150f1b1f73f852d81067bb80de353b5b60e",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
