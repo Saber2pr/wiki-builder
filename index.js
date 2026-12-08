@@ -130,6 +130,10 @@ async function main() {
     file.meta = meta;
     file.content = body;
     file.nav = sanitizeNav(meta.nav) || "posts";
+    // Every page must know all navigation targets before rendering starts.
+    if (!navFirst[file.nav]) {
+      navFirst[file.nav] = getPathMd5Id(file.path);
+    }
     if (file.nav !== "posts") {
       navSet.add(file.nav);
       if (meta.navtitle && !Object.hasOwn(navTitles, file.nav)) {
@@ -585,10 +589,6 @@ async function main() {
     const navRootDir = path.join(process.cwd(), file.nav);
     const postDir = path.join(navRootDir, `${md5Id}`);
     await fs.mkdir(postDir, { recursive: true });
-
-    if (!navFirst[file.nav]) {
-      navFirst[file.nav] = md5Id;
-    }
 
     const pageTitle = file.meta.title || title;
     const pageContent = resolveMdLink(file.content, basename, navByPath);

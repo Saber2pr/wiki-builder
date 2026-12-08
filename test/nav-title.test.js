@@ -19,6 +19,7 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   const title = '教程 & <入门> "示例" </script><script>alert(1)</script>';
   writeArticle("label", `nav: guides\nnavTitle: ${title}`);
   writeArticle("shared", "nav: guides");
+  writeArticle("life", "nav: life\nnavTitle: 生活娱乐");
   writeArticle("fallback", "nav: 测试");
   writeArticle("empty", "nav: empty\nnavTitle:   ");
   writeArticle("default", "title: Default article");
@@ -64,7 +65,25 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   vm.runInNewContext(script, globals);
   assert.equal(globals.window.__navTitles.guides, title);
   assert.equal(globals.window.__navTitles.empty, undefined);
-  assert.deepEqual(Array.from(globals.window.__navlist), ["empty", "guides", "测试"]);
+  assert.deepEqual(Array.from(globals.window.__navlist), ["empty", "guides", "life", "测试"]);
+
+  const expectedNavFirst = JSON.stringify(globals.window.__navFirst);
+  for (const [nav, name] of [
+    ["posts", "default"], ["empty", "empty"], ["测试", "fallback"],
+    ["guides", "label"], ["guides", "shared"], ["life", "life"],
+  ]) {
+    const page = readPage(nav, name);
+    const pageGlobals = { window: {} };
+    vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], pageGlobals);
+    assert.equal(JSON.stringify(pageGlobals.window.__navFirst), expectedNavFirst,
+      `${nav}/${name} must include every navigation group's entry, even groups rendered later`);
+    for (const group of globals.window.__navlist) {
+      const first = globals.window.__navFirst[group];
+      assert.ok(first);
+      assert.ok(page.includes(`href="/demo/${group}/${first}/"`));
+      assert.ok(fs.existsSync(path.join(fixture, group, first, "index.html")));
+    }
+  }
 
   for (const name of ["label", "shared"]) {
     const page = readPage("guides", name);
