@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4.1.1
         with:
           fetch-depth: 0 # fetch full history for docs update time show.
-      - uses: Saber2pr/wiki-builder@v0.0.99
+      - uses: Saber2pr/wiki-builder@master
 ```
 
 1. live demo: [Saber2pr's Blog](https://saber2pr.top/)
