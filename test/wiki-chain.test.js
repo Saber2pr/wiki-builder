@@ -3,8 +3,9 @@ const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
 const { test } = require("node:test");
+const { parse } = require("@saber2pr/tree-lang");
 const buildSite = require("../test-support/build-site");
-const { getPathMd5Id, resolveMdLink } = require("../renderWikiMenu");
+const { getPathMd5Id, resolveMdLink, parseWikiLeaf } = require("../renderWikiMenu");
 const { convertPathToMd5Key } = require("../get-md-git-times");
 const { selectHomeFile } = require("../wiki-data");
 
@@ -31,6 +32,7 @@ test("wiki output keeps duplicate names, nested paths, SEO and injected data cor
     "生活娱乐/结构:路由.md": '---\nnav: life\n---\n带冒号的标题。\n',
     "技术/版本.v1.2.md": '版本介绍。\n',
     "技术/404.md": '正常标题为 404 的文章。\n',
+    "生活娱乐:2026/子目录/测试.md": '---\nnav: life\n---\n目录名称含冒号和数字。\n',
     "root-life.md": '---\nnav: life\n---\n根目录生活文章。\n',
     "root-essay.md": '---\nnav: essays\n---\n根目录随笔。\n',
     "保留/constructor.md": '---\nnav: constructor\nnavTitle: 构造\n---\n构造文章。\n',
@@ -73,13 +75,24 @@ test("wiki output keeps duplicate names, nested paths, SEO and injected data cor
   assert.ok(state.__wiki.includes(`版本.v1.2:${getPathMd5Id("/blog/技术/版本.v1.2.md")}`));
   const body = decodeURIComponent(globals(read("life", "生活娱乐/介绍.md")).__blog);
   assert.ok(body.includes(`/zh/essays/${getPathMd5Id("/blog/我的随笔/介绍.md")}/#段落`));
-  for (const html of [home, essay, life, read("posts", "技术/版本.v1.2.md")]) {
+  const leaves = [];
+  const collectLeaves = node => node.children ? node.children.forEach(collectLeaves) : leaves.push(parseWikiLeaf(node.name));
+  collectLeaves(parse(state.__wiki));
+  const articlePages = leaves
+    .map(leaf => fs.readFileSync(path.join(root, leaf.nav, leaf.href, "index.html"), "utf8"));
+  const errorPage = fs.readFileSync(path.join(root, "404.html"), "utf8");
+  for (const html of [home, errorPage, ...articlePages]) {
     const current = globals(html);
     assert.equal(JSON.stringify(current.__navFirst), JSON.stringify(state.__navFirst));
-    for (const match of html.matchAll(/<a\b[^>]*href="(\/zh\/[^"#?]*)"/g)) {
-      const relative = decodeURIComponent(match[1]).slice("/zh/".length);
+    for (const match of html.matchAll(/<a\b[^>]*href="(\/zh\/[^\"]*)"/g)) {
+      const relative = decodeURIComponent(match[1].split(/[?#]/)[0]).slice("/zh/".length);
       assert.ok(fs.existsSync(path.join(root, relative, "index.html")), match[1]);
     }
+    const sidebar = html.match(/<aside class="ssr-wiki-menu">([^]*?)<\/aside>/)[1];
+    const selected = [...sidebar.matchAll(/class="ssr-a ssr-a-active"/g)].length;
+    assert.equal(selected, current.__isArticle ? 1 : 0);
+    assert.equal([...html.matchAll(/<link rel="canonical"/g)].length, current.__is404 ? 0 : 1);
+    assert.equal([...html.matchAll(/<meta name="description"/g)].length, 1);
   }
   const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8");
   assert.match(sitemap, /<loc>https:\/\/example.com\/zh\/<\/loc>/);

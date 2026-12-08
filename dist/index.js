@@ -42401,7 +42401,7 @@ async function main() {
 
   await fs.writeFile(
     path.join(process.cwd(), "404.html"),
-    createHtml(`404`, createHtml404(basename), md5("404"), "/404", {}, "posts"),
+    createHtml(`404`, createHtml404(basename), "", "/404", {}, "posts"),
   );
   await fs.writeFile(
     path.join(process.cwd(), "index.html"),

@@ -33,6 +33,7 @@ Scope: Markdown → wiki-builder → generated HTML/globals → wiki mode. The s
 | 404 presentation | Candidate choices dropped the original 404 heading/explanation and lost query/fragment on manual clicks | Retain error content for suggestions/ambiguous results; only exact automatic recovery shows loading, and manual choices retain URL suffixes |
 | Static GFM content | Tables, task lists and strikethrough were emitted as literal Markdown while the client rendered structure | Enable the same three syntax features in Showdown so source HTML and plain-text summaries contain meaningful structure/text |
 | Parenthesized links | A regex stopped link destinations at the first parenthesis | Scan balanced/escaped destination parentheses before converting known article/resource paths, preserving external links and code examples |
+| Root 404 dates | The error page reused the CRC ID of a real root 404.md article, leaking its legacy update timestamp into the error UI | Give the generated error page no article ID; retain timestamps and selection only for the real article. Static selection previously stayed empty because numeric and string IDs differed, so no static mis-selection is claimed as reproduced |
 
 ## Verification
 
@@ -46,6 +47,8 @@ Scope: Markdown → wiki-builder → generated HTML/globals → wiki mode. The s
 - Second-pass local browser checks confirmed numeric-tab → life navigation/highlighting, real root/subdirectory expansion, full colon-containing home labels, Chinese anchor targets with unchanged document titles, and 404 recovery from the wrong group to a numeric nav.
 - Third-pass checks reproduced the initial fragment loss after React takeover and verified the fix with long articles, direct links, 404 query/fragment recovery and lazy KaTeX rendering. Browser checks also confirmed successful image loading from home/nested articles, literal colon/digit directories, canonical/language/title retention and one main landmark.
 - Fourth-pass checks verified nested-parenthesis article links, active blog navigation, matching GFM tables/task/strikethrough content after takeover, wrong-parent requests staying on a noindex 404 with its heading/explanation, and manual recovery retaining query/fragment.
+- Fifth-pass checks expanded permanent generation assertions to every page's links, selected menu entry, canonical and description counts, including literal metadata-like directory names. An additional 15-page/7-group comparison used the companion frontend's actual tree parsing/filtering/path lookup modules and confirmed identical static/client menu links and expanded directories, valid tab targets, and seeded Git publication dates.
+- A root 404.md article with real Git history reproduced timestamp leakage on the generated error page. The corrected packaged Action and browser checks confirmed the error page has no update timestamp, visible date, canonical or selected article; the real 404 article retains its publication date, canonical and selected state.
 
 The repository's default `tsc --noEmit` remains blocked by the existing `lz-string` ambient type package. An explicit-ambient-types diagnostic additionally reports existing dependency declaration conflicts and unrelated API lyric typing errors. These are outside the wiki integration scope; a clean whole-repository type check is not claimed.
 

@@ -31,6 +31,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   git(["config", "user.email", "test@example.com"]);
   fs.mkdirSync(path.join(repo, "docs"));
   fs.writeFileSync(path.join(repo, "Home.md"), "Welcome\n");
+  fs.writeFileSync(path.join(repo, "404.md"), "这是一篇真实文章，不是错误页。\n");
   fs.writeFileSync(path.join(repo, "docs/旧标题.md"), "## 正文\n中文内容\n");
   fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\ntitle: API\n---\nEnglish content\n");
   const commit = (message, date) => {
@@ -71,7 +72,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
       return exec(command, options);
     };
     require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
-  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "" }, encoding: "utf8" });
+  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "", INPUT_HOME: "Home.md" }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
   const article = readPage("新标题");
@@ -99,4 +100,12 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
     assert.match(html, /<main /);
     assert.doesNotMatch(html, /<article\b|article:published_time|datetime=|application\/ld\+json/);
   }
+  const errorPage = fs.readFileSync(path.join(repo, "404.html"), "utf8");
+  assert.match(errorPage, /window\.__updateTime = ""/);
+  assert.doesNotMatch(errorPage.match(/<aside\b[^]*?<\/aside>/)[0], /class="ssr-a ssr-a-active"/);
+  const real404 = fs.readFileSync(path.join(repo, "posts", getPathMd5Id("/blog/404.md"), "index.html"), "utf8");
+  assert.match(real404, /window\.__is404 = false/);
+  assert.match(real404, /window\.__isArticle = true/);
+  assert.ok(real404.includes(`window.__publishedTime = "${published}"`));
+  assert.match(real404, /class="ssr-a ssr-a-active"/);
 });

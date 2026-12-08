@@ -98,6 +98,8 @@ is supplied, the builder derives plain text from Markdown instead of copying its
 raw markup. With `cname`, pages receive canonical URLs and the sitemap/robots
 links include `basename`; the home Markdown's article alias canonicalizes to the
 site home. Generated 404 pages receive `noindex,follow` and no canonical URL.
+The generated error page has no article ID or update timestamp, even when a
+real root article named `404.md` exists.
 
 Menus identify articles by complete source paths, so identically named files in
 different directories remain separate. Known `/blog/...` links are rewritten to
