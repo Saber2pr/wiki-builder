@@ -1,21 +1,16 @@
-const moment = require('moment')
+const { escapeHtml } = require("./parseMdMeta");
 
-const createSitemap = (cname = '', basename = '', urls) => `<?xml version="1.0" encoding="UTF-8"?>
+const createSitemap = (cname = "", basename = "", urls, homeModified) => {
+  const base = `https://${cname}${basename}`;
+  const entry = (url, lastmod) => `<url><loc>${escapeHtml(encodeURI(url))}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ""}</url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
-    <loc>https://${cname}/</loc>
-    <lastmod>${moment().format('YYYY-MM-DD')}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-</url>
-  ${urls.map(url => `<url>
-  <loc>${'https://' + cname + basename + url}</loc>
-  <lastmod>${moment().format('YYYY-MM-DD')}</lastmod>
-  <changefreq>daily</changefreq>
-  <priority>0.6</priority>
-</url>`).join('\n')}
-</urlset>`
+${entry(`${base}/`, homeModified)}
+${urls.map((value) => {
+    const item = typeof value === "string" ? { path: value } : value;
+    return entry(`${base}${item.path}`, item.lastmod);
+  }).join("\n")}
+</urlset>`;
+};
 
-module.exports = {
-  createSitemap
-}
+module.exports = { createSitemap };

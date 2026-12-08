@@ -20,7 +20,7 @@ test("page language respects overrides and recognizes Chinese site paths", () =>
 
 test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-semantic-html-"));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 20 }));
   const repo = path.join(root, "repo");
   fs.mkdirSync(repo);
   const git = (args, cwd = repo, env = {}) => execFileSync("git", args, {
@@ -31,8 +31,9 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   git(["config", "user.email", "test@example.com"]);
   fs.mkdirSync(path.join(repo, "docs"));
   fs.writeFileSync(path.join(repo, "Home.md"), "Welcome\n");
+  fs.writeFileSync(path.join(repo, "404.md"), "这是一篇真实文章，不是错误页。\n");
   fs.writeFileSync(path.join(repo, "docs/旧标题.md"), "## 正文\n中文内容\n");
-  fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\n---\nEnglish content\n");
+  fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\ntitle: API\n---\nEnglish content\n");
   const commit = (message, date) => {
     git(["add", "."]);
     git(["commit", "-qm", message], repo, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
@@ -71,7 +72,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
       return exec(command, options);
     };
     require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
-  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "" }, encoding: "utf8" });
+  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "", INPUT_HOME: "Home.md", INPUT_CNAME: "example.com" }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
   const article = readPage("新标题");
@@ -83,16 +84,34 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
   assert.ok(article.includes(`window.__updateTime = "${Date.parse(modified) / 1000}"`));
   assert.match(article, /<meta property="article:published_time" content="2020-01-02T03:04:05\+08:00">/);
+  assert.ok(article.includes(`window.__publishedTime = "${published}"`));
+  assert.ok(article.includes(`window.__modifiedTime = "${modified}"`));
+  assert.match(article, /window\.__isArticle = true/);
   const schema = JSON.parse(article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(schema.datePublished, published);
   assert.equal(schema.dateModified, modified);
   assert.equal(schema.inLanguage, "zh");
   assert.match(readPage("english"), /lang="en-GB"/);
+  assert.match(readPage("english"), /window\.__title = "API"/);
   assert.doesNotMatch(readPage("untracked"), /article:published_time|datetime=|application\/ld\+json/);
   for (const name of ["index.html", "404.html"]) {
     const html = fs.readFileSync(path.join(repo, name), "utf8");
     assert.match(html, /lang="zh"/);
     assert.match(html, /<main /);
     assert.doesNotMatch(html, /<article\b|article:published_time|datetime=|application\/ld\+json/);
+    assert.match(html, /window\.__updateTime = ""/);
   }
+  const errorPage = fs.readFileSync(path.join(repo, "404.html"), "utf8");
+  assert.match(errorPage, /window\.__updateTime = ""/);
+  assert.doesNotMatch(errorPage.match(/<aside\b[^]*?<\/aside>/)[0], /class="ssr-a ssr-a-active"/);
+  const real404 = fs.readFileSync(path.join(repo, "posts", getPathMd5Id("/blog/404.md"), "index.html"), "utf8");
+  assert.match(real404, /window\.__is404 = false/);
+  assert.match(real404, /window\.__isArticle = true/);
+  assert.ok(real404.includes(`window.__publishedTime = "${published}"`));
+  assert.match(real404, /class="ssr-a ssr-a-active"/);
+  const homeAlias = fs.readFileSync(path.join(repo, "posts", getPathMd5Id("/blog/Home.md"), "index.html"), "utf8");
+  assert.match(homeAlias, /window\.__isArticle = false/);
+  assert.match(homeAlias, /window\.__updateTime = ""/);
+  const sitemap = fs.readFileSync(path.join(repo, "sitemap.xml"), "utf8");
+  assert.ok(sitemap.includes(`<loc>https://example.com/zh/</loc><lastmod>${published}</lastmod>`));
 });

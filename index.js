@@ -1,5 +1,4 @@
 const { execSync } = require("child_process");
-const tp = require("@saber2pr/ts-compiler");
 const fs = require("fs-extra");
 const path = require("path");
 const showdown = require("showdown");
@@ -16,24 +15,19 @@ const {
 const { createMdGitDatesJson } = require("./get-md-git-times");
 const { parseMdMeta, sanitizeNav, escapeHtml } = require("./parseMdMeta");
 const { resolvePageLanguage } = require("./page-metadata");
+const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = require("./wiki-data");
 
-const converter = new showdown.Converter();
+const converter = new showdown.Converter({ tables: true, tasklists: true, strikethrough: true });
 
-const getMdName = (mdFileName) => (mdFileName ? mdFileName.split(".")[0] : "");
+const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");
 const normalizeTextForLlms = (value = "") =>
   String(value).replace(/\s+/g, " ").trim();
-const getBlogRelPath = (filePath = "") => {
-  const idx = filePath.indexOf("/blog/");
-  const relPath =
-    idx !== -1 ? filePath.slice(idx + "/blog/".length) : path.basename(filePath);
-  return relPath.replace(/^\.\//, "");
-};
 const buildNavList = (navSet) =>
   [...navSet].filter((item) => item && item !== "posts").sort();
 
 async function main() {
-  const basename = core.getInput("basename") || "";
+  const basename = normalizeBasename(core.getInput("basename"));
   const siteLanguage = core.getInput("lang");
   const cname = core.getInput("cname");
   const gaId = core.getInput("gaId");
@@ -66,23 +60,14 @@ async function main() {
 
   // get home md
   const rootFiles = await fs.readdir(process.cwd());
-  const homeFile = rootFiles.find((item) => /\.md$/.test(item));
+  const homeFile = selectHomeFile(rootFiles, core.getInput("home"));
   const appName = getMdName(homeFile);
-  const homeRaw = await fs.readFile(`./${appName}.md`, "utf-8");
+  const homeRaw = await fs.readFile(`./${homeFile}`, "utf-8");
   const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
-  // create blog, collect md files
-  execSync(
-    'mkdir blog && ls -d */ | grep -v "blog" | xargs -I {} cp -r ./{} ./blog/{} ',
-  );
-  await fs.copy(`./${appName}.md`, `./blog/${appName}.md`);
-  execSync('find ./blog -type f -not -name "*.md" | xargs -I {} rm -rf {}');
-  execSync("find ./blog -type d -empty | xargs -n 1 rm -rf");
-
-  // render menu
-  execSync(
-    `cd blog && find . | sed -e "s/[^-][^/]*\\//  /g" -e "s/\.md//" | awk '{print substr($0, 3)}'  > ../wiki`,
-  );
+  // Snapshot original Markdown before writing any generated output.
+  const assetPaths = new Set();
+  const files = await collectMarkdownFiles(process.cwd(), assetPaths);
 
   // download wiki app
   execSync(
@@ -112,63 +97,42 @@ async function main() {
     }
   }
 
-  const wiki = await fs.readFile("./wiki", "utf-8");
-
-  const files = await tp.walkFile(
-    "./blog",
-    (entry) => /\.md$/.test(entry.path),
-    { withContent: true },
-  );
-
   const navSet = new Set(["posts"]);
-  const navByPath = {};
-  const navFirst = {};
+  const navByPath = Object.create(null);
+  const navFirst = Object.create(null);
   const navTitles = Object.create(null);
 
   for (const file of files) {
+    const relPath = file.relPath;
     const { meta, body } = parseMdMeta(file.content);
     file.meta = meta;
     file.content = body;
     file.nav = sanitizeNav(meta.nav) || "posts";
+    // Every page must know all navigation targets before rendering starts.
+    if (!navFirst[file.nav]) {
+      navFirst[file.nav] = getPathMd5Id(`/blog/${relPath}`);
+    }
     if (file.nav !== "posts") {
       navSet.add(file.nav);
       if (meta.navtitle && !Object.hasOwn(navTitles, file.nav)) {
         navTitles[file.nav] = meta.navtitle;
       }
     }
-    const relPath = getBlogRelPath(file.path);
     navByPath[relPath] = file.nav;
     navByPath[relPath.replace(/\.md$/, "")] = file.nav;
   }
 
   const navList = buildNavList(navSet);
 
-  // render md5
-  /**
-   * @param {*} wiki
-   * @param {tp.EntryResult[]} files
-   * @returns
-   */
-  const renderWikiMd5 = (wiki, files) => {
-    if (wiki) {
-      return wiki
-        .split("\n")
-        .map((line) => {
-          const text = line.trim();
-          if (text) {
-            const file = files.find((item) => getMdName(item.name) === text);
-            if (file) {
-              const navSuffix =
-                file.nav && file.nav !== "posts" ? `:${file.nav}` : "";
-              return `${line}:${getPathMd5Id(file.path)}${navSuffix}`;
-            }
-            return `${line}`;
-          }
-        })
-        .join("\n");
-    }
-    return wiki;
-  };
+  const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
+  const homeId = getPathMd5Id(`/blog/${homeFile}`);
+  await fs.writeFile("./wiki.txt", wikiMd5);
+  // Preserve the old data endpoint when it does not collide with a source
+  // directory or the wiki nav. Pages themselves always use the injected data.
+  const legacyMenu = await fs.stat("./wiki").catch(() => null);
+  if (!navSet.has("wiki") && !legacyMenu?.isDirectory()) {
+    await fs.writeFile("./wiki", wikiMd5);
+  }
 
   const createHtml = (
     title,
@@ -179,13 +143,16 @@ async function main() {
     pageNav = "posts",
   ) => {
     const isIndex = fPath === "/";
-    const seoTitle = pageMeta.title || title;
-    const seoKeywords = pageMeta.keywords || "";
-    const seoDescription = pageMeta.description || "";
+    const isHome = isIndex || fPath === `/blog/${homeFile}`;
+    const seoTitle = pageMeta.title || parseTitle(title);
+    const seoDescription = pageMeta.description || (isIndex ? params_description : "") || plainDescription(content, converter);
+    const documentTitle = pageMeta.title || (isHome ? params_title || appName : `${parseTitle(title)} - ${params_title || appName}`);
+    const isNotFound = fPath === "/404";
+    const canonical = cname && !isNotFound ? encodeURI(`https://${cname}${basename}${isHome ? "/" : `/${pageNav}/${md5Id}/`}`) : "";
     const language = resolvePageLanguage(
-      pageMeta.lang, siteLanguage || homeMeta.lang, basename,
+      pageMeta.lang, resolvePageLanguage(siteLanguage, homeMeta.lang, basename), basename,
     );
-    const isArticle = !isIndex && fPath !== "/404" && fPath !== `/blog/${appName}.md`;
+    const isArticle = !isHome && !isNotFound;
     const dates = isArticle ? timeMap[md5Id] : null;
     const isChinese = language.startsWith("zh");
     const dateParts = [];
@@ -210,31 +177,16 @@ async function main() {
     }).replace(/</g, "\\u003c")}</script>`
       : "";
 
-    const indexTitle =
-      (pageMeta.title || (params_title && isIndex)) && isIndex
-        ? `<title>${escapeHtml(pageMeta.title || params_title)}</title>`
-        : "";
-    const indexKeywords =
-      pageMeta.keywords || params_keywords
-        ? `<meta name="keywords" content="${escapeHtml(
-            pageMeta.keywords || params_keywords,
-          )}">`
-        : "";
-    const indexDesc =
-      pageMeta.description || (params_description && isIndex)
-        ? `<meta name="description" content="${escapeHtml(
-            pageMeta.description || params_description,
-          )}">`
-        : "";
-
-    content = resolveMdLink(content, basename, navByPath);
-    const wikiMd5 = renderWikiMd5(wiki, files);
+    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length), assetPaths);
+    const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
       wikiMd5,
       md5Id,
       fPath,
       pageNav,
+      navTitles[pageNav] || pageNav,
+      homeId,
     );
     const navHeaderLinks = navList
       .map(
@@ -244,6 +196,9 @@ async function main() {
       .join("\n    ");
 
     let outHtml = template
+      .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
+      .replace(/<meta\b[^>]*>/gi, (tag) => /\bname\s*=\s*['"](?:description|keywords|robots)['"]/i.test(tag) ? "" : tag)
+      .replace(/<link\b[^>]*>/gi, (tag) => /\brel\s*=\s*['"]canonical['"]/i.test(tag) ? "" : tag)
       .replaceAll(`/__$basename$__`, basename)
       .replace(/<html\b[^>]*>/i, (tag) =>
         tag.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/ig, "")
@@ -252,6 +207,11 @@ async function main() {
       .replace(
         "<head>",
         `<head>
+    <title>${escapeHtml(documentTitle)}</title>
+    <meta name="description" content="${escapeHtml(seoDescription)}">
+    ${pageMeta.keywords || params_keywords ? `<meta name="keywords" content="${escapeHtml(pageMeta.keywords || params_keywords)}">` : ""}
+    ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ""}
+    ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
     ${dateMetadata}
     <style>
     html,
@@ -446,35 +406,41 @@ async function main() {
       }
     </style>
     <script>
-    window.__navlist = ${JSON.stringify(navList)}
-    window.__navFirst = ${JSON.stringify(navFirst)}
-    window.__navTitles = ${JSON.stringify(navTitles).replace(/</g, "\\u003c")}
-    window.__nav = "${pageNav}"
-    window.__title = "${parseTitle(seoTitle)}"
+    window.__navlist = ${scriptJSON(navList)}
+    window.__navFirst = JSON.parse(${scriptJSON(JSON.stringify(navFirst))})
+    window.__navTitles = JSON.parse(${scriptJSON(JSON.stringify(navTitles))})
+    window.__nav = ${scriptJSON(pageNav)}
+    window.__homeId = ${scriptJSON(homeId)}
+    window.__is404 = ${scriptJSON(isNotFound)}
+    window.__isArticle = ${scriptJSON(isArticle)}
+    window.__publishedTime = ${scriptJSON(dates?.published || "")}
+    window.__modifiedTime = ${scriptJSON(dates?.modified || "")}
+    window.__title = ${scriptJSON(seoTitle)}
     window.__backgroundImage = ""
-    window.__basename = '${basename}'
-    window.__buttomlinksUri = '${buttomlinksUri}'
-    window.__expandAllMenu = '${expandAllMenu || ""}'
-    window.__adsSlotHtml = '${encodeURIComponent(gaAdsSlotHtml)}'
-    window.__i18nConfig = ${i18nConfig || "null"}
-    window.__expandDirs = ${JSON.stringify(expandDirs)}
-    window.__wiki = \`${wikiMd5}\`
-    window.__blog = \`${encodeURIComponent(content)}\`
-    window.__updateTime = "${timeMap[md5Id] ? Math.floor(Date.parse(timeMap[md5Id].modified) / 1000) : ""}"
-    window.__copyrightName = "${copyrightName || ""}"
+    window.__basename = ${scriptJSON(basename)}
+    window.__buttomlinksUri = ${scriptJSON(buttomlinksUri)}
+    window.__expandAllMenu = ${scriptJSON(expandAllMenu || "")}
+    window.__adsSlotHtml = ${scriptJSON(encodeURIComponent(gaAdsSlotHtml))}
+    window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
+    window.__expandDirs = ${scriptJSON(expandDirs)}
+    window.__wiki = ${scriptJSON(wikiMd5)}
+    window.__headingIds = ${scriptJSON(rendered.headingIds)}
+    window.__blog = ${scriptJSON(encodeURIComponent(content))}
+    window.__updateTime = ${scriptJSON(isArticle && timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
+    window.__copyrightName = ${scriptJSON(copyrightName || "")}
     </script>`,
       )
       .replace(
         '<div id="root"></div>',
         `<div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
-    <a class="ssr-topheader-a" href="${basename}/">${appName}</a>
+    <a class="ssr-topheader-a" href="${basename}/">${escapeHtml(appName)}</a>
     ${navHeaderLinks}
     </nav></header><div class="ssr-wiki">
       <main class="ssr-wiki-content">
         <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">
           <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
           ${dateMarkup}
-          <div class="ssr-content-main">${converter.makeHtml(content)}</div>
+          <div class="ssr-content-main">${rendered.html}</div>
         </${isArticle ? "article" : "section"}>
       </main>
       <aside class="ssr-wiki-menu">
@@ -482,59 +448,6 @@ async function main() {
       </aside>
     </div></div><div id="root"></div>`,
       );
-
-    if (indexTitle) {
-      outHtml = outHtml.replace("<title>saber2prの窝</title>", indexTitle);
-    } else {
-      const displayTitle = params_title || appName;
-      const pageTitle = pageMeta.title || title;
-      outHtml = outHtml.replace(
-        "<title>saber2prの窝</title>",
-        `<title>${
-          pageMeta.title
-            ? escapeHtml(pageMeta.title)
-            : pageTitle === appName
-              ? displayTitle
-              : `${parseTitle(pageTitle)} - ${displayTitle}`
-        }</title>`,
-      );
-    }
-
-    if (indexKeywords) {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        indexKeywords,
-      );
-    } else if (pageMeta.keywords) {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        `<meta name="keywords" content="${escapeHtml(pageMeta.keywords)}">`,
-      );
-    } else {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        "",
-      );
-    }
-
-    if (indexDesc) {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        indexDesc,
-      );
-    } else if (pageMeta.description) {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        `<meta name="description" content="${escapeHtml(pageMeta.description)}">`,
-      );
-    } else {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        `<meta name="description" content="${content
-          .replace(/"/g, " ")
-          .slice(0, 113)}…">`,
-      );
-    }
 
     if (gaId) {
       outHtml = outHtml.replace(
@@ -573,31 +486,21 @@ async function main() {
   const mdLinks = [];
 
   for (const file of files) {
-    const dir = path.dirname(file.path);
     const title = path.parse(file.path).name;
-    const targetDir = path.join(dir, title);
-    await fs.mkdir(targetDir, { recursive: true });
-
-    const idx = file.path.indexOf("/blog");
-    const fPath = file.path.slice(idx);
-
-    const md5Id = getPathMd5Id(file.path);
+    const fPath = `/blog/${file.relPath}`;
+    const md5Id = getPathMd5Id(fPath);
     const navRootDir = path.join(process.cwd(), file.nav);
     const postDir = path.join(navRootDir, `${md5Id}`);
     await fs.mkdir(postDir, { recursive: true });
 
-    if (!navFirst[file.nav]) {
-      navFirst[file.nav] = md5Id;
-    }
-
     const pageTitle = file.meta.title || title;
-    const pageContent = resolveMdLink(file.content, basename, navByPath);
+    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath, assetPaths);
 
     await fs.writeFile(
       path.join(postDir, "index.html"),
       createHtml(
         pageTitle,
-        pageContent,
+        file.content,
         md5Id,
         fPath,
         file.meta,
@@ -609,8 +512,7 @@ async function main() {
       pageContent,
     );
 
-    const navIdx = postDir.indexOf(file.nav);
-    urls.push("/" + postDir.slice(navIdx) + "/");
+    if (file.relPath !== homeFile) urls.push({ path: `/${file.nav}/${md5Id}/`, lastmod: timeMap[md5Id]?.modified });
     mdLinks.push({
       title: parseTitle(pageTitle),
       path: `/${file.nav}/${md5Id}.md`,
@@ -620,23 +522,23 @@ async function main() {
   if (cname) {
     await fs.writeFile(
       path.join(process.cwd(), "robots.txt"),
-      `Sitemap: https://${cname}/sitemap.xml`,
+      `Sitemap: https://${cname}${basename}/sitemap.xml`,
     );
     await fs.writeFile(
       path.join(process.cwd(), "sitemap.xml"),
-      createSitemap(cname, basename, urls),
+      createSitemap(cname, basename, urls, timeMap[homeId]?.modified),
     );
   }
 
   await fs.writeFile(
     path.join(process.cwd(), "404.html"),
-    createHtml(`404`, createHtml404(basename), md5("404"), "/404", {}, "posts"),
+    createHtml(`404`, createHtml404(basename), "", "/404", {}, "posts"),
   );
   await fs.writeFile(
     path.join(process.cwd(), "index.html"),
     createHtml(
       homeMeta.title || appName,
-      resolveMdLink(homeBody, basename, navByPath),
+      homeBody,
       md5(appName),
       "/",
       homeMeta,
@@ -682,8 +584,9 @@ async function main() {
 
   // deploy
   execSync("git add .");
-  execSync(`git commit . -m 'chore: deploy wiki'`);
+  const staged = String(execSync("git diff --cached --name-only", { encoding: "utf8" })).trim();
+  if (staged) execSync(`git commit . -m 'chore: deploy wiki'`);
   execSync(`git push origin -u -f master:gh-pages`);
 }
 
-main().catch(console.log);
+main().catch((error) => core.setFailed(error instanceof Error ? error.message : String(error)));

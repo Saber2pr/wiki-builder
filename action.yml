@@ -11,6 +11,9 @@ inputs:
   basename:
     required: false
     description: 'router basename'
+  home:
+    required: false
+    description: 'Root Markdown homepage filename; defaults to README.md, then the first content Markdown file'
   lang:
     required: false
     description: 'HTML language (BCP 47, e.g. zh-CN or en); inferred from /zh or /en basename when omitted'

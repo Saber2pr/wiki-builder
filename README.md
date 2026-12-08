@@ -18,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4.1.1
         with:
           fetch-depth: 0 # fetch full history for docs update time show.
-      - uses: Saber2pr/wiki-builder@v0.0.99
+      - uses: Saber2pr/wiki-builder@master
 ```
 
 1. live demo: [Saber2pr's Blog](https://saber2pr.top/)
@@ -26,7 +26,15 @@ jobs:
 
 ## How to use
 
+The examples track `master`; use a release containing these features if you prefer
+a pinned version.
+
 In the git repo, just write markdown files, and support tree directory level generation of side menu bars.
+
+The homepage defaults to the root `README.md`, then the first root content
+Markdown file. Set the Action's `home` input to select another root filename
+(for example, `home: 妖梦博客.md`). `AGENTS.md` and `CLAUDE.md` are not used as
+homepage/menu articles. Other root Markdown files are included as articles.
 
 When CI is built, it will be compiled into HTML static files, which is SEO friendly.
 
@@ -46,6 +54,14 @@ navTitle: 教程
 Files with the same `nav` share one menu item. The first nonempty `navTitle` found
 for that group is used across the site, so keep titles consistent within a group.
 Without `nav`, files keep the default `posts` behavior.
+Numeric groups such as `nav: 2026` are supported with the updated wiki template.
+
+Custom nav tabs omit a top-level directory whose name matches that tab's `nav`
+or `navTitle`. For example, the `我的随笔` directory is omitted in a tab with
+`nav: essays` and `navTitle: 我的随笔`, while its articles and nested subdirectories
+are preserved. Other directory names and the default `posts` tree stay visible.
+Subdirectories can be nested at multiple levels; each Markdown file must still
+declare its own `nav`, since navigation metadata is not inherited from folders.
 
 Custom labels require the wiki frontend template with `__navTitles` support.
 
@@ -53,8 +69,8 @@ Custom labels require the wiki frontend template with `__navTitles` support.
 
 Generated HTML separates the main content (`main` and `article`) from the header
 navigation (`header`/`nav`) and article directory (`aside`/`nav`). Existing CSS
-classes and article URLs are preserved. These changes apply to the static HTML;
-the wiki frontend's own React markup is managed by its separate repository.
+classes and article URLs are preserved. The corresponding wiki frontend update
+also preserves these landmarks and article dates after React takes over.
 
 Set `lang` in Markdown front matter to override the language for a page:
 
@@ -75,7 +91,49 @@ outputs visible `time` elements, article date meta tags and `BlogPosting` JSON-L
 Git dates are a fallback for publication history, not a record of when the page
 first went live. Use `fetch-depth: 0` to supply full history. Shallow checkouts
 omit the publication date, and files without history omit dates entirely.
-The home page and 404 page do not receive article date metadata.
+The home page (including its article alias) and 404 page do not display article
+dates or receive article date metadata. The home page's sitemap `lastmod` remains
+available.
+
+Page titles and summaries are emitted into the original HTML. When no description
+is supplied, the builder derives plain text from Markdown instead of copying its
+raw markup. With `cname`, pages receive canonical URLs and the sitemap/robots
+links include `basename`; the home Markdown's article alias canonicalizes to the
+site home. Generated 404 pages receive `noindex,follow` and no canonical URL.
+The generated error page has no article ID or update timestamp, even when a
+real root article named `404.md` exists.
+
+Menus identify articles by complete source paths, so identically named files in
+different directories remain separate. Known `/blog/...` links are rewritten to
+the article's own nav path, including relative Markdown links, inline/list/reference
+links and query/hash suffixes. External `.md` links retain their suffix in wiki
+mode. The wiki runtime safely recovers exact legacy routes and offers choices
+for ambiguous or partial matches; it does not redirect a missing URL to itself.
+Exact recovery preserves query parameters and heading fragments. Heading IDs
+remain stable after React renders the page, including Chinese headings; English
+heading IDs retain their existing format. Source directories named `blog`,
+`my-blog` or `root` are supported without a staging-directory conflict.
+Known local images and attachments are resolved from their Markdown source
+directory, including legacy `/blog/...` resource URLs. Their generated URLs
+include `basename` and encode filenames; external URLs remain unchanged.
+Direct fragment links are restored after React takes over, including lazy KaTeX
+content. Directory labels containing colons are kept as literal directory names.
+
+The generated menu is available as `wiki.txt`. The legacy `wiki` data file is
+also written when it does not conflict with a source directory or `nav: wiki`.
+
+Original HTML includes tables, task lists and strikethrough markup, matching
+these GFM features in the client renderer. Markdown article destinations can
+contain balanced or escaped parentheses.
+
+404 recovery only treats a full route, full source path or title-only request
+as exact. A matching title under a wrong parent remains a suggestion. Numeric
+`blog` paths can represent either a nav route or a legacy source path; multiple
+exact interpretations are offered as choices. Manual choices preserve the
+original query/fragment and retain the 404 heading and explanation.
+
+See [the integration review](docs/wiki-builder-review.md) for verified coverage
+and hosting/type-check limitations.
 
 ## More config
 
@@ -83,7 +141,7 @@ The home page and 404 page do not receive article date metadata.
 - uses: actions/checkout@v4.1.1
   with:
     fetch-depth: 0
-- uses: Saber2pr/wiki-builder@v0.0.90
+- uses: Saber2pr/wiki-builder@master
   with:
     lang: zh-CN # optional, default HTML language; Markdown lang overrides this
     cname: saber2pr.top # optional, your website cname
