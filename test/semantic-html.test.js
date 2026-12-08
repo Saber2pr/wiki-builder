@@ -79,6 +79,15 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, /<html\b[^>]* lang="zh">/);
   if (!process.env.WIKI_TEMPLATE_TAR) assert.match(article, /data-template="kept"/);
   assert.match(article, /<header class="ssr-topheader"><nav aria-label="主导航">/);
+  const header = article.match(/<header class="ssr-topheader">([^]*?)<\/header>/)[1];
+  assert.match(header, /<details class="ssr-nav-drawer">/);
+  assert.doesNotMatch(header, /<details[^>]*\bopen\b/);
+  assert.match(header, /<summary class="ssr-nav-toggle" aria-label="切换导航">/);
+  assert.ok(header.indexOf('<summary') < header.indexOf('href="/zh/"'));
+  assert.match(header, /class="ssr-nav-panel">[^]*?href="\/zh\/"/);
+  assert.match(article, /@media screen and \(max-width: 790px\)/);
+  assert.match(article, /scroll-padding-bottom: calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/);
+  assert.match(readPage("english"), /aria-label="Toggle navigation"/);
   assert.match(article, /<main class="ssr-wiki-content">\s*<article aria-labelledby="ssr-page-title">/);
   assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<nav aria-label="文章目录"/);
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));

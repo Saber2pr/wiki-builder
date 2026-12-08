@@ -60,3 +60,9 @@ The repository's default `tsc --noEmit` remains blocked by the existing `lz-stri
 These checks are local, not a production deployment. Merge the companion wiki changes and manually trigger its Build Wiki workflow; do not commit local `release/` or template archives. Then update the consuming site to the fixed builder and rebuild it. `dist/index.js` is part of the builder change.
 
 The host remains responsible for returning real HTTP 404 statuses and for the domain-root robots.txt. Generated 404 markup supplies noindex and safe client recovery, not a server-side redirect. Git first-commit dates are historical publication fallbacks, not proof of the first live publication date.
+
+## 静态导航与 React 接管（2026-12-08）
+
+移动端导航统一以 790px 为断点，静态 HTML 在首页链接前渲染 2rem × 2rem 的原生 details/summary 抽屉按钮；图标尺寸、首页链接内边距、字体与 wiki 的 WikiNav 保持一致。JS 未加载或失败时仍可展开分类，分类链接继续由 nav 生成路径、由 navTitle 提供标题，并预留 16px 加底部安全区。桌面静态导航保留横向滚动。
+
+使用真实 wiki release（导航抽屉分支产物）生成页面，在浏览器比较静态页和 React 接管页：320、768、790px 的首页链接 x=32、导航高度32；791、1440px 的首页链接 x=0、导航高度40。该验证只覆盖导航按钮和首页链接几何位置，不表示整页 CLS 为0：React 的桌面溢出测量以及搜索、语言、主题控件仍可能带来后续变化。原生抽屉打开状态不会传递给 React，接管后以 React 初始关闭状态为准。

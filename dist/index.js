@@ -42060,9 +42060,12 @@ async function main() {
     const navHeaderLinks = navList
       .map(
         (nav) =>
-          `<a class="ssr-topheader-a" href="${basename}/${nav}/${navFirst[nav] || ""}/">${escapeHtml(navTitles[nav] || nav)}</a>`,
+          `<a class="ssr-topheader-a${pageNav === nav ? " ssr-topheader-current" : ""}" href="${basename}/${nav}/${navFirst[nav] || ""}/">${escapeHtml(navTitles[nav] || nav)}</a>`,
       )
       .join("\n    ");
+
+    // Native details keeps navigation usable while the release bundle is loading (or unavailable).
+    const homeHeaderLink = `<a class="ssr-topheader-a${pageNav === "posts" ? " ssr-topheader-current" : ""}" href="${basename}/">${escapeHtml(appName)}</a>`;
 
     let outHtml = template
       .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
@@ -42165,7 +42168,7 @@ async function main() {
 
       .ssr-topheader {
         width: 100%;
-        height: 40px;
+        height: 2.5rem;
         background-color: #20232a;
         position: fixed;
         left:0;
@@ -42180,7 +42183,85 @@ async function main() {
         padding-right: 0.7rem;
         color: #d5d5d7;
         border-bottom: none;
-        line-height: 40px;
+        box-sizing: border-box;
+        height: 2.5rem;
+        line-height: 2.5rem;
+        white-space: nowrap;
+      }
+      .ssr-topheader nav {
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen,
+          Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+      }
+      .ssr-topheader-current {
+        color: #61dafb;
+        border-bottom: 3px solid #61dafb;
+      }
+      .ssr-nav-drawer { display: none; }
+      .ssr-nav-desktop {
+        display: flex;
+        min-width: 0;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+      .ssr-nav-desktop > a { flex-shrink: 0; }
+      @media screen and (max-width: 790px) {
+        .ssr-topheader, .ssr-topheader-a {
+          height: 2rem;
+          line-height: 2rem;
+        }
+        .ssr-topheader-a { padding: 0 0.3rem; }
+        .ssr-topheader nav > .ssr-topheader-a {
+          min-width: 0;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+        .ssr-nav-desktop { display: none; }
+        .ssr-nav-drawer { display: block; flex: 0 0 2rem; }
+        .ssr-nav-toggle {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          box-sizing: border-box;
+          width: 2rem;
+          height: 2rem;
+          color: #d5d5d7;
+          cursor: pointer;
+          list-style: none;
+        }
+        .ssr-nav-toggle::-webkit-details-marker { display: none; }
+        .ssr-nav-toggle:focus-visible { outline: 2px solid #61dafb; outline-offset: -2px; }
+        .ssr-nav-close { display: none; }
+        .ssr-nav-drawer[open] .ssr-nav-open { display: none; }
+        .ssr-nav-drawer[open] .ssr-nav-close { display: inline; }
+        .ssr-nav-panel {
+          position: fixed;
+          top: 2rem;
+          left: 0;
+          bottom: 0;
+          width: 20rem;
+          max-width: calc(100vw - 3rem);
+          box-sizing: border-box;
+          overflow-y: auto;
+          overscroll-behavior: contain;
+          padding: 1rem 0 calc(16px + env(safe-area-inset-bottom, 0px));
+          scroll-padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+          background: #20232a;
+          box-shadow: 0 6px 20px #0005;
+        }
+        .ssr-nav-panel .ssr-topheader-a {
+          display: block;
+          height: auto;
+          padding: 0.65rem 1rem;
+          line-height: 1.4;
+          text-align: left;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          border-bottom: 0;
+        }
+        .ssr-nav-panel .ssr-topheader-current { background: #373940; }
       }
 
       .ssr-content-title {
@@ -42237,12 +42318,6 @@ async function main() {
       }
 
       @media screen and (max-width: 740px) {
-        .ssr-topheader {
-          height: 2rem;
-        }
-        .ssr-topheader-a {
-          line-height: 2rem;
-        }
         .ssr-wiki {
           flex-direction: column;
           margin: 0;
@@ -42302,8 +42377,17 @@ async function main() {
       .replace(
         '<div id="root"></div>',
         `<div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
-    <a class="ssr-topheader-a" href="${basename}/">${escapeHtml(appName)}</a>
-    ${navHeaderLinks}
+    <details class="ssr-nav-drawer">
+      <summary class="ssr-nav-toggle" aria-label="${isChinese ? "切换导航" : "Toggle navigation"}">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+          <path class="ssr-nav-open" d="M4 6h16M4 12h16M4 18h16" />
+          <path class="ssr-nav-close" d="M6 6l12 12M6 18L18 6" />
+        </svg>
+      </summary>
+      <div class="ssr-nav-panel">${homeHeaderLink}${navHeaderLinks}</div>
+    </details>
+    ${homeHeaderLink}
+    <div class="ssr-nav-desktop">${navHeaderLinks}</div>
     </nav></header><div class="ssr-wiki">
       <main class="ssr-wiki-content">
         <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">

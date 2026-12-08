@@ -58,7 +58,11 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   ), "utf8");
   const home = fs.readFileSync(path.join(fixture, "index.html"), "utf8");
   assert.match(home, /href="\/demo\/guides\/[^\"]+\/">教程 &amp; &lt;入门&gt; &quot;示例&quot; &lt;\/script&gt;/);
-  assert.equal((home.match(/>教程 &amp;/g) || []).length, 1);
+  // One copy for desktop and one in the native mobile drawer; each group is emitted once.
+  for (const className of ["ssr-nav-panel", "ssr-nav-desktop"]) {
+    const group = home.match(new RegExp(`<div class="${className}">([^]*?)</div>`))[1];
+    assert.equal((group.match(/>教程 &amp;/g) || []).length, 1);
+  }
   assert.match(home, /href="\/demo\/测试\/[^\"]+\/">测试<\/a>/);
   assert.match(home, /href="\/demo\/empty\/[^\"]+\/">empty<\/a>/);
 
