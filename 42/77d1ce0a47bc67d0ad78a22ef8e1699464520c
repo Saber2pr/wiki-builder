@@ -1,0 +1,71 @@
+wiki-data.js
+  s_1cae13d6ddc4e7::t_17be6c9ad49a23 1-39,49-63
+  s_1cae13d6ddc4e7::t_831d244b5445a6 40-48,64
+action.yml
+  s_1cae13d6ddc4e7::t_831d244b5445a6 14-16
+test/semantic-html.test.js
+  s_1cae13d6ddc4e7::t_bbebcddd5ed275 86-88
+  s_1cae13d6ddc4e7::t_bbe566a7643c03 35,94
+docs/wiki-builder-review.md
+  s_1cae13d6ddc4e7::t_671659c3fb108a 1-14,16-24,26,28-39
+  s_1cae13d6ddc4e7::t_9b5d269ff4b931 15,25,27
+AGENTS.md
+  s_1cae13d6ddc4e7::t_17be6c9ad49a23 1-5
+renderWikiMenu.js
+  s_1cae13d6ddc4e7::t_9e97f97a939338 3,138,141-143,145-149
+  s_1cae13d6ddc4e7::t_c12c37de4e7c98 117
+  s_1cae13d6ddc4e7::t_43a279d37d94db 128
+  s_1cae13d6ddc4e7::t_843e076221384f 4-5,48,51,54,59,76-91,96,104,110,112-116,118-125,139-140,144,150-163,195
+README.md
+  s_1cae13d6ddc4e7::t_671659c3fb108a 68-69,92-99,103-106
+  s_1cae13d6ddc4e7::t_4449ba715dd3fe 31-35,100-102,107
+test/wiki-chain.test.js
+  s_1cae13d6ddc4e7::t_b4f7128745faca 106-108
+  s_1cae13d6ddc4e7::t_b3a8e4f3c97226 1-7,21-25,27,29-37,39-49,51-56,58-67,71-87,89-105,109
+  s_1cae13d6ddc4e7::t_831d244b5445a6 9,12-17,26,38,50
+  s_1cae13d6ddc4e7::t_030bf92fe49e8e 8,10,18-20
+  s_1cae13d6ddc4e7::t_5ab7ad839637a8 57,88
+  s_1cae13d6ddc4e7::t_d7a9e8a450d11f 68-70
+  s_fa3256c49ba651::t_b2017b32e56c62 11,28
+index.js
+  s_1cae13d6ddc4e7::t_bbe566a7643c03 155,425
+  s_1cae13d6ddc4e7::t_bbebcddd5ed275 422-424
+  s_1cae13d6ddc4e7::t_330b954fd1aa82 593-594
+  s_1cae13d6ddc4e7::t_d7a9e8a450d11f 74-75
+  s_1cae13d6ddc4e7::t_77465366a7ea42 23,31,114-115,141-143,156,158,161,196,206-208,217-221,416-421,427-436,442,496-497,531,535
+  s_1cae13d6ddc4e7::t_c12c37de4e7c98 119-120,127,154,157,159,163,521,598
+  s_1cae13d6ddc4e7::t_831d244b5445a6 19,64,66,73,109
+  s_1cae13d6ddc4e7::t_9e97f97a939338 188,503,547
+test-support/build-site.js
+  s_1cae13d6ddc4e7::t_b3a8e4f3c97226 1-40
+get-md-git-times.js
+  s_1cae13d6ddc4e7::t_030bf92fe49e8e 43
+dist/index.js
+  s_1cae13d6ddc4e7::t_894569f89487a4 63,229725-229727,229770,229773,229776,229781,229798-229813,229818,229826,229832,229834-229847,229850,229860-229885,229917,229926,229928-229931,229933-230012,232880,232884,232892,232925,232927,232934-232936,232970,232975-232976,232980-232981,232988,233002-233004,233015-233020,233022,233024,233049,233057,233067-233069,233078-233082,233277-233286,233288-233297,233303,233357-233358,233364,233382,233392,233396,233408,233454-233455,233459
+sitemap.js
+  s_1cae13d6ddc4e7::t_2981f52339026c 1,3-6,8-14,16
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4277d1ce0a47bc67d0ad78a22ef8e1699464520c",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    },
+    "s_fa3256c49ba651": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a25470-7760-72d0-b971-87f0c7f6c275",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
