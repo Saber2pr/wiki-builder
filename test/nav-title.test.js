@@ -19,7 +19,9 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   const title = '教程 & <入门> "示例" </script><script>alert(1)</script>';
   writeArticle("label", `nav: guides\nnavTitle: ${title}`);
   writeArticle("shared", "nav: guides");
-  writeArticle("life", "nav: life\nnavTitle: 生活娱乐");
+  fs.mkdirSync(path.join(fixture, "生活娱乐", "骑行"), { recursive: true });
+  fs.writeFileSync(path.join(fixture, "生活娱乐", "骑行", "life.md"),
+    "---\nnav: life\nnavTitle: 生活娱乐\n---\n骑行记录\n");
   writeArticle("fallback", "nav: 测试");
   writeArticle("empty", "nav: empty\nnavTitle:   ");
   writeArticle("default", "title: Default article");
@@ -52,7 +54,7 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   assert.equal(result.status, 0, result.stderr + result.stdout);
 
   const readPage = (nav, name) => fs.readFileSync(path.join(
-    fixture, nav, getPathMd5Id(`/blog/articles/${name}.md`), "index.html",
+    fixture, nav, getPathMd5Id(`/blog/${nav === "life" ? "生活娱乐/骑行" : "articles"}/${name}.md`), "index.html",
   ), "utf8");
   const home = fs.readFileSync(path.join(fixture, "index.html"), "utf8");
   assert.match(home, /href="\/demo\/guides\/[^\"]+\/">教程 &amp; &lt;入门&gt; &quot;示例&quot; &lt;\/script&gt;/);
@@ -95,5 +97,8 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   assert.match(readPage("posts", "default"), /window\.__nav = "posts"/);
   assert.match(readPage("测试", "fallback"), /window\.__nav = "测试"/);
   assert.match(readPage("empty", "empty"), /window\.__nav = "empty"/);
+  const life = readPage("life", "life");
+  assert.doesNotMatch(life, /ssr-div-name[^>]*>\s*生活娱乐/);
+  assert.match(life, /ssr-div-name[^>]*>\s*骑行/);
   assert.equal(fs.existsSync(path.join(fixture, title)), false);
 });

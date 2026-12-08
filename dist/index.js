@@ -229765,6 +229765,7 @@ const renderMenu = (
   fPath,
   currentNav = "posts",
   isRootChild = false,
+  navTitle = currentNav,
 ) => {
   let isLeaf = !root.children;
 
@@ -229800,14 +229801,22 @@ const renderMenu = (
 
   if (root.name === "root") {
     const rootInner = getArray(root.children)
-      .map((item) => {
+      .flatMap((item) => {
+        const name = item.name.split(":")[0];
+        if (currentNav !== "posts" && item.children && [currentNav, navTitle].includes(name)) {
+          // Only remove the tab's own outer folder; retain real subdirectories.
+          return getArray(item.children).map((child) => ({ item: child, isRootChild: false }));
+        }
+        return [{ item, isRootChild: true }];
+      })
+      .map(({ item, isRootChild }) => {
         const rendered = renderMenu(
           basename,
           item,
           md5Id,
           fPath,
           currentNav,
-          true,
+          isRootChild,
         );
         if (!rendered) {
           return "";
@@ -229837,11 +229846,11 @@ const renderMenu = (
 
 let expandDirs = [];
 
-const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts") => {
+const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navTitle = currentNav) => {
   const tree = parseTree(wiki);
   expandDirs = [];
   return {
-    menu: renderMenu(basename, tree, md5Id, fPath, currentNav),
+    menu: renderMenu(basename, tree, md5Id, fPath, currentNav, false, navTitle),
     expandDirs,
   };
 };
@@ -233020,6 +233029,7 @@ async function main() {
       md5Id,
       fPath,
       pageNav,
+      navTitles[pageNav] || pageNav,
     );
     const navHeaderLinks = navList
       .map(

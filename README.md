@@ -47,6 +47,13 @@ Files with the same `nav` share one menu item. The first nonempty `navTitle` fou
 for that group is used across the site, so keep titles consistent within a group.
 Without `nav`, files keep the default `posts` behavior.
 
+Custom nav tabs omit a top-level directory whose name matches that tab's `nav`
+or `navTitle`. For example, the `我的随笔` directory is omitted in a tab with
+`nav: essays` and `navTitle: 我的随笔`, while its articles and nested subdirectories
+are preserved. Other directory names and the default `posts` tree stay visible.
+Subdirectories can be nested at multiple levels; each Markdown file must still
+declare its own `nav`, since navigation metadata is not inherited from folders.
+
 Custom labels require the wiki frontend template with `__navTitles` support.
 
 ### HTML language and article dates

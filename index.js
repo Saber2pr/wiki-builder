@@ -239,6 +239,7 @@ async function main() {
       md5Id,
       fPath,
       pageNav,
+      navTitles[pageNav] || pageNav,
     );
     const navHeaderLinks = navList
       .map(
