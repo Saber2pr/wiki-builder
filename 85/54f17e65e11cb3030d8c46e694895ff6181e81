@@ -1,0 +1,29 @@
+test/nav-title.test.js
+  s_1cae13d6ddc4e7::t_ea219a90b09280 61-65
+test/wiki-chain.test.js
+  s_1cae13d6ddc4e7::t_ea219a90b09280 60
+index.js
+  s_1cae13d6ddc4e7::t_da14266f535b9a 194,198-200,302,317-395,511-521
+test/semantic-html.test.js
+  s_1cae13d6ddc4e7::t_ea219a90b09280 82-90
+dist/index.js
+  s_1cae13d6ddc4e7::t_5b9b92b9d2b588 42063,42067-42069,42171,42186-42264,42380-42390
+docs/wiki-builder-review.md
+  s_1cae13d6ddc4e7::t_7f125217eaae06 63-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8554f17e65e11cb3030d8c46e694895ff6181e81",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
