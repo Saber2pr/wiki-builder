@@ -1,0 +1,23 @@
+test/nav-title.test.js
+  s_1cae13d6ddc4e7::t_b95bc70da7cfb8 22,68-86
+index.js
+  s_1cae13d6ddc4e7::t_df14a72270274a 133-136
+dist/index.js
+  s_1cae13d6ddc4e7::t_bb2cf343f96fce 232914-232917
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b0234492ca088bffe6e437bcc96d81f2fc7bce4e",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
