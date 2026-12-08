@@ -91,7 +91,9 @@ outputs visible `time` elements, article date meta tags and `BlogPosting` JSON-L
 Git dates are a fallback for publication history, not a record of when the page
 first went live. Use `fetch-depth: 0` to supply full history. Shallow checkouts
 omit the publication date, and files without history omit dates entirely.
-The home page and 404 page do not receive article date metadata.
+The home page (including its article alias) and 404 page do not display article
+dates or receive article date metadata. The home page's sitemap `lastmod` remains
+available.
 
 Page titles and summaries are emitted into the original HTML. When no description
 is supplied, the builder derives plain text from Markdown instead of copying its

@@ -42295,7 +42295,7 @@ async function main() {
     window.__wiki = ${scriptJSON(wikiMd5)}
     window.__headingIds = ${scriptJSON(rendered.headingIds)}
     window.__blog = ${scriptJSON(encodeURIComponent(content))}
-    window.__updateTime = ${scriptJSON(timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
+    window.__updateTime = ${scriptJSON(isArticle && timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
     window.__copyrightName = ${scriptJSON(copyrightName || "")}
     </script>`,
       )

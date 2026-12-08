@@ -72,7 +72,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
       return exec(command, options);
     };
     require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
-  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "", INPUT_HOME: "Home.md" }, encoding: "utf8" });
+  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "", INPUT_HOME: "Home.md", INPUT_CNAME: "example.com" }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
   const article = readPage("新标题");
@@ -99,6 +99,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
     assert.match(html, /lang="zh"/);
     assert.match(html, /<main /);
     assert.doesNotMatch(html, /<article\b|article:published_time|datetime=|application\/ld\+json/);
+    assert.match(html, /window\.__updateTime = ""/);
   }
   const errorPage = fs.readFileSync(path.join(repo, "404.html"), "utf8");
   assert.match(errorPage, /window\.__updateTime = ""/);
@@ -108,4 +109,9 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(real404, /window\.__isArticle = true/);
   assert.ok(real404.includes(`window.__publishedTime = "${published}"`));
   assert.match(real404, /class="ssr-a ssr-a-active"/);
+  const homeAlias = fs.readFileSync(path.join(repo, "posts", getPathMd5Id("/blog/Home.md"), "index.html"), "utf8");
+  assert.match(homeAlias, /window\.__isArticle = false/);
+  assert.match(homeAlias, /window\.__updateTime = ""/);
+  const sitemap = fs.readFileSync(path.join(repo, "sitemap.xml"), "utf8");
+  assert.ok(sitemap.includes(`<loc>https://example.com/zh/</loc><lastmod>${published}</lastmod>`));
 });
