@@ -25,17 +25,22 @@ Scope: Markdown → wiki-builder → generated HTML/globals → wiki mode. The s
 | Heading links | Chinese headings had empty IDs and React discarded heading IDs; hash changes also overwrote the SEO title | Supply unique Unicode fallback IDs while retaining existing English IDs, reuse IDs in ordinary/KaTeX rendering, and keep wiki document titles on hash changes |
 | Home labels | Splitting metadata on the first colon truncated colon-containing home filenames | Parse the full leaf metadata before selecting its display name |
 | Recovery suffixes | Exact 404 recovery dropped query parameters and fragments | Preserve both when redirecting to the recovered article |
+| Local resources | Removing blog staging broke legacy resource URLs; relative images/attachments were resolved from hashed article URLs | Resolve known resources from the original source file and include basename/encoded filenames; rewrite each page once so actual blog directories are not mistaken for the legacy prefix |
+| Literal directory names | Client-side folder lifting parsed colon/digit directory names as leaf metadata | Compare literal directory titles, consistent with the static renderer |
+| Initial fragment position | React removed the prerendered anchor target and reset its initial position | Restore the fragment inside the new root after mount effects, including lazy KaTeX content and recovered 404 URLs |
+| Wiki path collision | The legacy wiki data file collided with a real wiki directory or nav | Always emit wiki.txt and retain the legacy data file only when no directory/nav conflict exists; injected menu data remains the runtime source |
 
 ## Verification
 
-- `yarn test`: 11 builder tests, including homepage selection and full static generation, duplicate basenames, dotted/colon names, dictionary keys, inline/reference links, canonical/sitemap/robots, all-page nav entries, nesting, Git dates, error-page flags, numeric nav, named source directories and heading IDs.
+- `yarn test`: 14 builder tests, including homepage selection and full static generation, duplicate basenames, dotted/colon names, dictionary keys, inline/reference links, canonical/sitemap/robots, all-page nav entries, nesting, Git dates, error-page flags, numeric nav, named source directories, heading IDs, local resources and wiki directory/nav collisions.
 - `yarn package`: Action bundle built successfully.
-- Companion wiki `yarn test:wiki`: 10 tests covering nav trees, nested route lookup, numeric nav and named roots, heading ID reuse, 404 ambiguity/full-route matching/malformed percent sequences/self-loop protection and query/fragment retention, real articles titled 404 and external Markdown URLs without changing standalone behavior.
+- Companion wiki `yarn test:wiki`: 12 tests covering nav trees, literal directory names, nested route lookup, numeric nav and named roots, heading ID reuse/fragment restoration, 404 ambiguity/full-route matching/malformed percent sequences/self-loop protection and query/fragment retention, real articles titled 404 and external Markdown URLs without changing standalone behavior.
 - Companion wiki `yarn build:wiki`: succeeded.
 - Full-generation tests were also run against the newly built wiki template and packaged Action entry.
 - Local browser checks used a generated fixture site: home → essays → life, nested article expansion/highlighting, cross-group search followed by navigation, exact legacy-path 404 recovery, multiple 404 choices, partial suggestions without redirect, wrong-parent numeric routes, malformed-percent URLs and normal articles titled 404.
 - React takeover was checked to leave one main landmark; article publication/modification dates were checked with seeded fixture timestamps. Real timestamp extraction is separately covered using actual Git commits and a rename.
 - Second-pass local browser checks confirmed numeric-tab → life navigation/highlighting, real root/subdirectory expansion, full colon-containing home labels, Chinese anchor targets with unchanged document titles, and 404 recovery from the wrong group to a numeric nav.
+- Third-pass checks reproduced the initial fragment loss after React takeover and verified the fix with long articles, direct links, 404 query/fragment recovery and lazy KaTeX rendering. Browser checks also confirmed successful image loading from home/nested articles, literal colon/digit directories, canonical/language/title retention and one main landmark.
 
 The repository's default `tsc --noEmit` remains blocked by the existing `lz-string` ambient type package. An explicit-ambient-types diagnostic additionally reports existing dependency declaration conflicts and unrelated API lyric typing errors. These are outside the wiki integration scope; a clean whole-repository type check is not claimed.
 

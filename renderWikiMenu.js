@@ -138,7 +138,7 @@ const getNavForBlogPath = (navByPath, relPath = "") => {
   return navByPath[normalized] || navByPath[`${normalized}.md`] || "posts";
 };
 
-const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
+const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "", assetPaths = new Set()) => {
   if (typeof content !== "string") return "";
   const rewrite = (url) => {
     const [, source, suffix = ""] = url.match(/^([^?#]*)([?#][\s\S]*)?$/) || [];
@@ -147,9 +147,13 @@ const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
     let relPath;
     if (decoded.startsWith("/blog/")) relPath = decoded.slice(6);
     else if (basename && decoded.startsWith(`${basename}/blog/`)) relPath = decoded.slice(basename.length + 6);
-    else if (sourcePath && !decoded.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(decoded) && /\.md$/.test(decoded)) {
+    else if (sourcePath && decoded && !decoded.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(decoded)) {
       relPath = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), decoded));
     } else return url;
+    relPath = path.posix.normalize(relPath);
+    if (assetPaths.has(relPath)) {
+      return `${basename}/${relPath.split('/').map(encodeURIComponent).join('/')}${suffix}`;
+    }
     const key = relPath.replace(/\.md$/, "");
     if (!Object.hasOwn(navByPath, relPath) && !Object.hasOwn(navByPath, key)) return url;
     const nav = getNavForBlogPath(navByPath, relPath);
@@ -162,7 +166,10 @@ const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
     return part
       .replace(/(\]\(\s*)(?:<([^>]+)>|([^\s)]+))/g, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
       .replace(/^(\s*\[[^\]]+\]:\s*)(?:<([^>]+)>|([^\s]+))/gm, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
-      .replace(/(<a\b[^>]*?\bhref\s*=\s*)(["'])([^"']*)\2/gi, (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`);
+      .replace(/<(?:a|img|source|video|audio)\b[^>]*>/gi, tag => tag.replace(
+        /(\s(?:href|src|poster)\s*=\s*)(["'])([^"']*)\2/gi,
+        (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`,
+      ));
   }).join("");
 };
 

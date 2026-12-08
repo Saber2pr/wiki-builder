@@ -66,7 +66,8 @@ async function main() {
   const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
   // Snapshot original Markdown before writing any generated output.
-  const files = await collectMarkdownFiles(process.cwd());
+  const assetPaths = new Set();
+  const files = await collectMarkdownFiles(process.cwd(), assetPaths);
 
   // download wiki app
   execSync(
@@ -125,7 +126,13 @@ async function main() {
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
-  await fs.writeFile("./wiki", wikiMd5);
+  await fs.writeFile("./wiki.txt", wikiMd5);
+  // Preserve the old data endpoint when it does not collide with a source
+  // directory or the wiki nav. Pages themselves always use the injected data.
+  const legacyMenu = await fs.stat("./wiki").catch(() => null);
+  if (!navSet.has("wiki") && !legacyMenu?.isDirectory()) {
+    await fs.writeFile("./wiki", wikiMd5);
+  }
 
   const createHtml = (
     title,
@@ -170,7 +177,7 @@ async function main() {
     }).replace(/</g, "\\u003c")}</script>`
       : "";
 
-    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length));
+    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length), assetPaths);
     const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
@@ -487,13 +494,13 @@ async function main() {
     await fs.mkdir(postDir, { recursive: true });
 
     const pageTitle = file.meta.title || title;
-    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath);
+    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath, assetPaths);
 
     await fs.writeFile(
       path.join(postDir, "index.html"),
       createHtml(
         pageTitle,
-        pageContent,
+        file.content,
         md5Id,
         fPath,
         file.meta,
@@ -531,7 +538,7 @@ async function main() {
     path.join(process.cwd(), "index.html"),
     createHtml(
       homeMeta.title || appName,
-      resolveMdLink(homeBody, basename, navByPath, homeFile),
+      homeBody,
       md5(appName),
       "/",
       homeMeta,

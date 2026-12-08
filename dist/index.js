@@ -38793,7 +38793,7 @@ const getNavForBlogPath = (navByPath, relPath = "") => {
   return navByPath[normalized] || navByPath[`${normalized}.md`] || "posts";
 };
 
-const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
+const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "", assetPaths = new Set()) => {
   if (typeof content !== "string") return "";
   const rewrite = (url) => {
     const [, source, suffix = ""] = url.match(/^([^?#]*)([?#][\s\S]*)?$/) || [];
@@ -38802,9 +38802,13 @@ const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
     let relPath;
     if (decoded.startsWith("/blog/")) relPath = decoded.slice(6);
     else if (basename && decoded.startsWith(`${basename}/blog/`)) relPath = decoded.slice(basename.length + 6);
-    else if (sourcePath && !decoded.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(decoded) && /\.md$/.test(decoded)) {
+    else if (sourcePath && decoded && !decoded.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(decoded)) {
       relPath = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), decoded));
     } else return url;
+    relPath = path.posix.normalize(relPath);
+    if (assetPaths.has(relPath)) {
+      return `${basename}/${relPath.split('/').map(encodeURIComponent).join('/')}${suffix}`;
+    }
     const key = relPath.replace(/\.md$/, "");
     if (!Object.hasOwn(navByPath, relPath) && !Object.hasOwn(navByPath, key)) return url;
     const nav = getNavForBlogPath(navByPath, relPath);
@@ -38817,7 +38821,10 @@ const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
     return part
       .replace(/(\]\(\s*)(?:<([^>]+)>|([^\s)]+))/g, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
       .replace(/^(\s*\[[^\]]+\]:\s*)(?:<([^>]+)>|([^\s]+))/gm, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
-      .replace(/(<a\b[^>]*?\bhref\s*=\s*)(["'])([^"']*)\2/gi, (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`);
+      .replace(/<(?:a|img|source|video|audio)\b[^>]*>/gi, tag => tag.replace(
+        /(\s(?:href|src|poster)\s*=\s*)(["'])([^"']*)\2/gi,
+        (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`,
+      ));
   }).join("");
 };
 
@@ -38927,7 +38934,7 @@ const normalizeBasename = (value = "") => {
 
 const isContentMarkdown = (value) => /\.md$/.test(value) && !/(^|\/)(AGENTS|CLAUDE)\.md$/i.test(value);
 
-const collectMarkdownFiles = async (root) => {
+const collectMarkdownFiles = async (root, assetPaths = new Set()) => {
   const files = [];
   const walk = async (relative = "") => {
     const entries = (await fs.readdir(path.join(root, relative), { withFileTypes: true }))
@@ -38937,6 +38944,8 @@ const collectMarkdownFiles = async (root) => {
       if (entry.isFile() && isContentMarkdown(relPath)) {
         const source = path.join(root, relPath);
         files.push({ path: source, relPath, name: entry.name, content: await fs.readFile(source, "utf8") });
+      } else if (entry.isFile() && !/\.md$/i.test(relPath)) {
+        assetPaths.add(relPath);
       }
     }
     for (const entry of entries) {
@@ -41897,7 +41906,8 @@ async function main() {
   const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
   // Snapshot original Markdown before writing any generated output.
-  const files = await collectMarkdownFiles(process.cwd());
+  const assetPaths = new Set();
+  const files = await collectMarkdownFiles(process.cwd(), assetPaths);
 
   // download wiki app
   execSync(
@@ -41956,7 +41966,13 @@ async function main() {
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
-  await fs.writeFile("./wiki", wikiMd5);
+  await fs.writeFile("./wiki.txt", wikiMd5);
+  // Preserve the old data endpoint when it does not collide with a source
+  // directory or the wiki nav. Pages themselves always use the injected data.
+  const legacyMenu = await fs.stat("./wiki").catch(() => null);
+  if (!navSet.has("wiki") && !legacyMenu?.isDirectory()) {
+    await fs.writeFile("./wiki", wikiMd5);
+  }
 
   const createHtml = (
     title,
@@ -42001,7 +42017,7 @@ async function main() {
     }).replace(/</g, "\\u003c")}</script>`
       : "";
 
-    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length));
+    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length), assetPaths);
     const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
@@ -42318,13 +42334,13 @@ async function main() {
     await fs.mkdir(postDir, { recursive: true });
 
     const pageTitle = file.meta.title || title;
-    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath);
+    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath, assetPaths);
 
     await fs.writeFile(
       path.join(postDir, "index.html"),
       createHtml(
         pageTitle,
-        pageContent,
+        file.content,
         md5Id,
         fPath,
         file.meta,
@@ -42362,7 +42378,7 @@ async function main() {
     path.join(process.cwd(), "index.html"),
     createHtml(
       homeMeta.title || appName,
-      resolveMdLink(homeBody, basename, navByPath, homeFile),
+      homeBody,
       md5(appName),
       "/",
       homeMeta,

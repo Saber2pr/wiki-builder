@@ -109,6 +109,14 @@ Exact recovery preserves query parameters and heading fragments. Heading IDs
 remain stable after React renders the page, including Chinese headings; English
 heading IDs retain their existing format. Source directories named `blog`,
 `my-blog` or `root` are supported without a staging-directory conflict.
+Known local images and attachments are resolved from their Markdown source
+directory, including legacy `/blog/...` resource URLs. Their generated URLs
+include `basename` and encode filenames; external URLs remain unchanged.
+Direct fragment links are restored after React takes over, including lazy KaTeX
+content. Directory labels containing colons are kept as literal directory names.
+
+The generated menu is available as `wiki.txt`. The legacy `wiki` data file is
+also written when it does not conflict with a source directory or `nav: wiki`.
 
 See [the integration review](docs/wiki-builder-review.md) for verified coverage
 and hosting/type-check limitations.

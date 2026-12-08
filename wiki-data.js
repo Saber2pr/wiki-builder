@@ -43,7 +43,7 @@ const normalizeBasename = (value = "") => {
 
 const isContentMarkdown = (value) => /\.md$/.test(value) && !/(^|\/)(AGENTS|CLAUDE)\.md$/i.test(value);
 
-const collectMarkdownFiles = async (root) => {
+const collectMarkdownFiles = async (root, assetPaths = new Set()) => {
   const files = [];
   const walk = async (relative = "") => {
     const entries = (await fs.readdir(path.join(root, relative), { withFileTypes: true }))
@@ -53,6 +53,8 @@ const collectMarkdownFiles = async (root) => {
       if (entry.isFile() && isContentMarkdown(relPath)) {
         const source = path.join(root, relPath);
         files.push({ path: source, relPath, name: entry.name, content: await fs.readFile(source, "utf8") });
+      } else if (entry.isFile() && !/\.md$/i.test(relPath)) {
+        assetPaths.add(relPath);
       }
     }
     for (const entry of entries) {
