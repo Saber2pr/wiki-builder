@@ -1,0 +1,39 @@
+# Wiki-builder integration review
+
+Scope: Markdown → wiki-builder → generated HTML/globals → wiki mode. The standalone app's routes and features are outside this review. Project knowledge stays in the repository, not `~/ai`.
+
+## Confirmed issues and fixes
+
+| Area | Issue | Fix |
+| --- | --- | --- |
+| Tab navigation | Earlier article pages lacked entries for groups rendered later | Collect the full navigation entry map before rendering any page |
+| Homepage | First-file selection could choose an agent instruction document | Exclude instruction documents from menu/home selection, prefer README and support an explicit root home filename |
+| Directory routes | Matching only a Markdown basename confused duplicate names and even directories with articles | Build the menu from complete source paths and attach route metadata only to leaves |
+| Root articles | Only the selected home Markdown was copied into the menu source | Include all root Markdown files and identify the real home node explicitly |
+| Nav trees | Root-level articles could leak into other groups; redundant group folders and nested paths could be mishandled | Share only the actual home node, filter all other articles by nav, lift only a matching outer tab folder, retain nested paths |
+| Expansion | Browser URLs use hashed routes while tree nodes use source paths | Resolve the current route back to its tree node before expanding ancestors, with segment boundaries |
+| Article links | Inline, list, reference, relative and HTML source links were not consistently rewritten; wiki rendering stripped external `.md` suffixes | Resolve known source links to their own nav/route while preserving query/fragment and code examples; preserve external `.md` URLs in wiki mode |
+| Data injection | Quotes, backticks and closing script tags in titles/filenames could break page initialization | Serialize injected globals as escaped JSON; preserve dictionary keys such as `__proto__` safely |
+| SEO | Raw Markdown/image markup leaked into summaries, template titles were matched literally, and nested-basename sitemap URLs could be wrong | Generate plain-text escaped summaries, replace template metadata generically, add canonical URLs, normalize basename and use explicit sitemap paths |
+| Dates/semantics | React removed the prerendered publication dates and introduced nested main landmarks | Keep one main landmark and an article/section wrapper in wiki mode, preserving publication/modification time elements |
+| 404 recovery | Substring matches could target directories or unrelated articles; percent decoding could throw; self redirects were possible | Match complete numeric routes/source paths first, retain ambiguous choices, do not auto-redirect partial matches, exclude the current URL and safely decode URLs |
+| 404 SEO | Error pages could look indexable; an actual article titled `404` could be treated as an error | Emit an explicit error-page flag, noindex the generated 404 page and omit its canonical |
+| Date keys | A nested directory named blog could truncate Git-date lookup keys | Keep relative source paths intact and verify agreement with article route IDs |
+
+## Verification
+
+- `yarn test`: 9 builder tests, including homepage selection and full static generation, duplicate basenames, dotted/colon names, dictionary keys, inline/reference links, canonical/sitemap/robots, all-page nav entries, nesting, Git dates and error-page flags.
+- `yarn package`: Action bundle built successfully.
+- Companion wiki `yarn test:wiki`: 7 tests covering nav trees, nested route lookup, 404 ambiguity/full-route matching/malformed percent sequences/self-loop protection real articles titled 404 and external Markdown URLs without changing standalone behavior.
+- Companion wiki `yarn build:wiki`: succeeded.
+- Full-generation tests were also run against the newly built wiki template and packaged Action entry.
+- Local browser checks used a generated fixture site: home → essays → life, nested article expansion/highlighting, cross-group search followed by navigation, exact legacy-path 404 recovery, multiple 404 choices, partial suggestions without redirect, wrong-parent numeric routes, malformed-percent URLs and normal articles titled 404.
+- React takeover was checked to leave one main landmark; article publication/modification dates were checked with seeded fixture timestamps. Real timestamp extraction is separately covered using actual Git commits and a rename.
+
+The repository's default `tsc --noEmit` remains blocked by the existing `lz-string` ambient type package. An explicit-ambient-types diagnostic additionally reports existing dependency declaration conflicts and unrelated API lyric typing errors. These are outside the wiki integration scope; a clean whole-repository type check is not claimed.
+
+## Publishing
+
+These checks are local, not a production deployment. Merge the companion wiki changes and manually trigger its Build Wiki workflow; do not commit local `release/` or template archives. Then update the consuming site to the fixed builder and rebuild it. `dist/index.js` is part of the builder change.
+
+The host remains responsible for returning real HTTP 404 statuses and for the domain-root robots.txt. Generated 404 markup supplies noindex and safe client recovery, not a server-side redirect. Git first-commit dates are historical publication fallbacks, not proof of the first live publication date.

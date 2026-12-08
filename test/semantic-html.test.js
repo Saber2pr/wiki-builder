@@ -32,7 +32,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   fs.mkdirSync(path.join(repo, "docs"));
   fs.writeFileSync(path.join(repo, "Home.md"), "Welcome\n");
   fs.writeFileSync(path.join(repo, "docs/旧标题.md"), "## 正文\n中文内容\n");
-  fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\n---\nEnglish content\n");
+  fs.writeFileSync(path.join(repo, "docs/english.md"), "---\nlang: en-GB\ntitle: API\n---\nEnglish content\n");
   const commit = (message, date) => {
     git(["add", "."]);
     git(["commit", "-qm", message], repo, { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
@@ -83,11 +83,15 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
   assert.ok(article.includes(`window.__updateTime = "${Date.parse(modified) / 1000}"`));
   assert.match(article, /<meta property="article:published_time" content="2020-01-02T03:04:05\+08:00">/);
+  assert.ok(article.includes(`window.__publishedTime = "${published}"`));
+  assert.ok(article.includes(`window.__modifiedTime = "${modified}"`));
+  assert.match(article, /window\.__isArticle = true/);
   const schema = JSON.parse(article.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
   assert.equal(schema.datePublished, published);
   assert.equal(schema.dateModified, modified);
   assert.equal(schema.inLanguage, "zh");
   assert.match(readPage("english"), /lang="en-GB"/);
+  assert.match(readPage("english"), /window\.__title = "API"/);
   assert.doesNotMatch(readPage("untracked"), /article:published_time|datetime=|application\/ld\+json/);
   for (const name of ["index.html", "404.html"]) {
     const html = fs.readFileSync(path.join(repo, name), "utf8");

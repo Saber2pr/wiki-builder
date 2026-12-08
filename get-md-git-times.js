@@ -40,9 +40,7 @@ function getAllMdFiles(dir, fileList = []) {
  */
 function convertPathToMd5Key(path) {
   path = path.replace(/\.md$/, "");
-  const tag = "/blog";
-  const idx = path.indexOf(tag);
-  const relPath = idx !== -1 ? path.slice(idx + tag.length) : path;
+  const relPath = path.replace(/^\/blog\//, "").replace(/^\.\//, "");
   return relPath
     .split("/")
     .filter((i) => !!i)

@@ -60,9 +60,7 @@ function getAllMdFiles(dir, fileList = []) {
  */
 function convertPathToMd5Key(path) {
   path = path.replace(/\.md$/, "");
-  const tag = "/blog";
-  const idx = path.indexOf(tag);
-  const relPath = idx !== -1 ? path.slice(idx + tag.length) : path;
+  const relPath = path.replace(/^\/blog\//, "").replace(/^\.\//, "");
   return relPath
     .split("/")
     .filter((i) => !!i)
@@ -229724,6 +229722,9 @@ module.exports = {
 
 const { parse, getAbsPath } = __nccwpck_require__(2395);
 const crc = __nccwpck_require__(3345);
+const path = __nccwpck_require__(1017);
+const { escapeHtml } = __nccwpck_require__(6235);
+const { parseWikiLeaf } = __nccwpck_require__(4337);
 
 const md5 = (str) => crc.crc32(str);
 
@@ -229763,60 +229764,26 @@ const renderMenu = (
   root,
   md5Id,
   fPath,
-  currentNav = "posts",
-  isRootChild = false,
-  navTitle = currentNav,
 ) => {
   let isLeaf = !root.children;
 
-  const [nodeName, nodeMd5Id] = root.name.split(":");
-  const nodeNav = root.name.split(":")[2] || "posts";
+  const { name: nodeName, href: nodeMd5Id, nav: nodeNav } = parseWikiLeaf(root.name);
 
   if (isLeaf) {
-    if (!isRootChild && nodeNav !== currentNav) {
-      return "";
-    }
+    if (!nodeMd5Id) return "";
     return `<a href="${basename}/${nodeNav}/${nodeMd5Id}/" class="ssr-a ${
       md5Id === nodeMd5Id ? "ssr-a-active" : ""
-    }">${parseTitle(nodeName)}</a>`;
+    }">${escapeHtml(parseTitle(nodeName))}</a>`;
   }
-
-  const inner = getArray(root.children)
-    .map((item) => {
-      const rendered = renderMenu(
-        basename,
-        item,
-        md5Id,
-        fPath,
-        currentNav,
-        false,
-      );
-      if (!rendered) {
-        return "";
-      }
-      return `<li class="ssr-li">${rendered}</li>`;
-    })
-    .filter(Boolean)
-    .join("\n");
 
   if (root.name === "root") {
     const rootInner = getArray(root.children)
-      .flatMap((item) => {
-        const name = item.name.split(":")[0];
-        if (currentNav !== "posts" && item.children && [currentNav, navTitle].includes(name)) {
-          // Only remove the tab's own outer folder; retain real subdirectories.
-          return getArray(item.children).map((child) => ({ item: child, isRootChild: false }));
-        }
-        return [{ item, isRootChild: true }];
-      })
-      .map(({ item, isRootChild }) => {
+      .map((item) => {
         const rendered = renderMenu(
           basename,
           item,
           md5Id,
           fPath,
-          currentNav,
-          isRootChild,
         );
         if (!rendered) {
           return "";
@@ -229828,11 +229795,27 @@ const renderMenu = (
     return `<ul class="ssr-ul">${rootInner}</ul>`;
   }
 
+  const inner = getArray(root.children)
+    .map((item) => {
+      const rendered = renderMenu(
+        basename,
+        item,
+        md5Id,
+        fPath,
+      );
+      if (!rendered) {
+        return "";
+      }
+      return `<li class="ssr-li">${rendered}</li>`;
+    })
+    .filter(Boolean)
+    .join("\n");
+
   if (!inner) {
     return "";
   }
 
-  const isExpand = fPath.startsWith(root.path);
+  const isExpand = fPath === root.path || fPath.startsWith(`${root.path}/`);
   if (isExpand) {
     expandDirs.push(root.path);
   }
@@ -229840,17 +229823,31 @@ const renderMenu = (
   <svg class="TreeBtn" viewBox="0 0 926.23699 573.74994" version="1.1" x="0px" y="0px" width="10" height="10" style="transform: rotateX(0deg); transition: transform 0.2s ease 0s;"><g transform="translate(904.92214,-879.1482)"><path d=" m -673.67664,1221.6502 -231.2455,-231.24803 55.6165, -55.627 c 30.5891,-30.59485 56.1806,-55.627 56.8701,-55.627 0.6894, 0 79.8637,78.60862 175.9427,174.68583 l 174.6892,174.6858 174.6892, -174.6858 c 96.079,-96.07721 175.253196,-174.68583 175.942696, -174.68583 0.6895,0 26.281,25.03215 56.8701, 55.627 l 55.6165,55.627 -231.245496,231.24803 c -127.185,127.1864 -231.5279,231.248 -231.873,231.248 -0.3451,0 -104.688, -104.0616 -231.873,-231.248 z
 " fill="currentColor"></path></g></svg>
   <span class="ssr-div-name">${
-    parseTitle(root.name)
+    escapeHtml(parseTitle(root.name))
   }</span></div><ul class="ssr-ul">${inner}</ul>`;
 };
 
 let expandDirs = [];
 
-const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navTitle = currentNav) => {
+const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navTitle = currentNav, homeId) => {
   const tree = parseTree(wiki);
+  const sharedHome = homeId || getArray(tree.children).find((node) => !node.children && parseWikiLeaf(node.name).nav === "posts")?.name;
+  const filter = (node, isRootChild = false) => {
+    if (!node.children) {
+      const leaf = parseWikiLeaf(node.name);
+      const isHome = isRootChild && (homeId ? leaf.href === sharedHome : node.name === sharedHome);
+      return leaf.href && !isHome && leaf.nav === currentNav ? node : null;
+    }
+    const children = getArray(node.children).map((child) => filter(child)).filter(Boolean);
+    return children.length ? { ...node, children } : null;
+  };
+  tree.children = getArray(tree.children).map((node) => filter(node, true)).filter(Boolean).flatMap((node) => {
+    if (currentNav !== "posts" && node.children && [currentNav, navTitle].includes(node.name)) return node.children;
+    return [node];
+  });
   expandDirs = [];
   return {
-    menu: renderMenu(basename, tree, md5Id, fPath, currentNav, false, navTitle),
+    menu: renderMenu(basename, tree, md5Id, fPath),
     expandDirs,
   };
 };
@@ -229860,26 +229857,32 @@ const getNavForBlogPath = (navByPath, relPath = "") => {
   return navByPath[normalized] || navByPath[`${normalized}.md`] || "posts";
 };
 
-const resolveMdLink = (content, basename, navByPath = {}) => {
-  if (typeof content === "string") {
-    return content
-      .split("\n")
-      .map((line) => {
-        if (
-          /\(\/blog\/([\s\S]*)?\)/.test(line) &&
-          /^\[/.test(line) &&
-          /\)$/.test(line)
-        ) {
-          return line.replace(/\(\/blog\/([\s\S]*)?\)/, (_, str) => {
-            const nav = getNavForBlogPath(navByPath, str);
-            return `(${basename}/${nav}/${getPathMd5Id(str)}/)`;
-          });
-        }
-        return line;
-      })
-      .join("\n");
-  }
-  return "";
+const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "") => {
+  if (typeof content !== "string") return "";
+  const rewrite = (url) => {
+    const [, source, suffix = ""] = url.match(/^([^?#]*)([?#][\s\S]*)?$/) || [];
+    let decoded;
+    try { decoded = decodeURIComponent(source); } catch { return url; }
+    let relPath;
+    if (decoded.startsWith("/blog/")) relPath = decoded.slice(6);
+    else if (basename && decoded.startsWith(`${basename}/blog/`)) relPath = decoded.slice(basename.length + 6);
+    else if (sourcePath && !decoded.startsWith("/") && !/^[a-z][a-z0-9+.-]*:/i.test(decoded) && /\.md$/.test(decoded)) {
+      relPath = path.posix.normalize(path.posix.join(path.posix.dirname(sourcePath), decoded));
+    } else return url;
+    const key = relPath.replace(/\.md$/, "");
+    if (!Object.hasOwn(navByPath, relPath) && !Object.hasOwn(navByPath, key)) return url;
+    const nav = getNavForBlogPath(navByPath, relPath);
+    return `${basename}/${nav}/${getPathMd5Id(`/blog/${relPath}`)}/${suffix}`;
+  };
+  // Do not rewrite code examples. Handle inline links, angle-bracket destinations,
+  // reference definitions and raw HTML anchors, including links in list items.
+  return content.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/g).map((part, index) => {
+    if (index % 2) return part;
+    return part
+      .replace(/(\]\(\s*)(?:<([^>]+)>|([^\s)]+))/g, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
+      .replace(/^(\s*\[[^\]]+\]:\s*)(?:<([^>]+)>|([^\s]+))/gm, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
+      .replace(/(<a\b[^>]*?\bhref\s*=\s*)(["'])([^"']*)\2/gi, (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`);
+  }).join("");
 };
 
 const getPathMd5Id = (path) => {
@@ -229911,6 +229914,7 @@ module.exports = {
   md5,
   createHtml404,
   parseTitle,
+  parseWikiLeaf,
 };
 
 
@@ -229919,27 +229923,94 @@ module.exports = {
 /***/ 6831:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
-const moment = __nccwpck_require__(9623)
+const { escapeHtml } = __nccwpck_require__(6235);
 
-const createSitemap = (cname = '', basename = '', urls) => `<?xml version="1.0" encoding="UTF-8"?>
+const createSitemap = (cname = "", basename = "", urls, homeModified) => {
+  const base = `https://${cname}${basename}`;
+  const entry = (url, lastmod) => `<url><loc>${escapeHtml(encodeURI(url))}</loc>${lastmod ? `<lastmod>${escapeHtml(lastmod)}</lastmod>` : ""}</url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-<url>
-    <loc>https://${cname}/</loc>
-    <lastmod>${moment().format('YYYY-MM-DD')}</lastmod>
-    <changefreq>daily</changefreq>
-    <priority>0.6</priority>
-</url>
-  ${urls.map(url => `<url>
-  <loc>${'https://' + cname + basename + url}</loc>
-  <lastmod>${moment().format('YYYY-MM-DD')}</lastmod>
-  <changefreq>daily</changefreq>
-  <priority>0.6</priority>
-</url>`).join('\n')}
-</urlset>`
+${entry(`${base}/`, homeModified)}
+${urls.map((value) => {
+    const item = typeof value === "string" ? { path: value } : value;
+    return entry(`${base}${item.path}`, item.lastmod);
+  }).join("\n")}
+</urlset>`;
+};
 
-module.exports = {
-  createSitemap
-}
+module.exports = { createSitemap };
+
+
+/***/ }),
+
+/***/ 4337:
+/***/ ((module) => {
+
+const parseWikiLeaf = (value = "") => {
+  const match = value.match(/^(.*):(\d+(?:\/\d+)*)(?::([^:]+))?$/);
+  return match
+    ? { name: match[1], href: match[2], nav: match[3] || "posts" }
+    : { name: value, href: "", nav: "posts" };
+};
+
+const scriptJSON = (value) => JSON.stringify(value)
+  .replace(/</g, "\\u003c")
+  .replace(/\u2028/g, "\\u2028")
+  .replace(/\u2029/g, "\\u2029");
+
+// Match articles by their complete source path, never by a basename shared by
+// different directories or by a directory with the same name as an article.
+const buildWikiMenu = (files, getPathMd5Id) => {
+  const root = { children: [] };
+  for (const file of files) {
+    const segments = file.relPath.split("/");
+    let parent = root;
+    for (const name of segments.slice(0, -1)) {
+      let directory = parent.children.find((node) => node.children && node.name === name);
+      if (!directory) {
+        directory = { name, children: [] };
+        parent.children.push(directory);
+      }
+      parent = directory;
+    }
+    const name = segments.at(-1).replace(/\.md$/, "");
+    parent.children.push({ name: `${name}:${getPathMd5Id(`/blog/${file.relPath}`)}${file.nav !== "posts" ? `:${file.nav}` : ""}` });
+  }
+  const render = (node, depth) => `${"  ".repeat(depth)}${node.name}${node.children ? `\n${node.children.map((child) => render(child, depth + 1)).join("\n")}` : ""}`;
+  return root.children.map((node) => render(node, 0)).join("\n");
+};
+
+const normalizeBasename = (value = "") => {
+  const trimmed = value.trim().replace(/^\/+|\/+$/g, "");
+  return trimmed ? `/${trimmed}` : "";
+};
+
+const isContentMarkdown = (value) => /\.md$/.test(value) && !/(^|\/)(AGENTS|CLAUDE)\.md$/i.test(value);
+
+const selectHomeFile = (files, configured = "") => {
+  const candidates = files.filter(isContentMarkdown);
+  const selected = configured || candidates.find((file) => /^readme\.md$/i.test(file)) || candidates[0];
+  if (!selected || !candidates.includes(selected)) throw new Error("home must name an existing root Markdown file (excluding AGENTS.md and CLAUDE.md)");
+  return selected;
+};
+
+const plainDescription = (markdown, converter) => {
+  const html = converter.makeHtml(markdown);
+  const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+  const plain = html
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos|nbsp);/gi, (all, entity) => {
+      if (entity[0] !== "#") return entities[entity.toLowerCase()] || all;
+      const number = entity[1].toLowerCase() === "x" ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+      return number > 0 && number <= 0x10ffff ? String.fromCodePoint(number) : " ";
+    })
+    .replace(/\s+/g, " ").trim();
+  return plain.length > 160 ? `${plain.slice(0, 160)}…` : plain;
+};
+
+module.exports = { parseWikiLeaf, scriptJSON, buildWikiMenu, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile };
+
 
 /***/ }),
 
@@ -232806,24 +232877,19 @@ const {
 const { createMdGitDatesJson } = __nccwpck_require__(6610);
 const { parseMdMeta, sanitizeNav, escapeHtml } = __nccwpck_require__(6235);
 const { resolvePageLanguage } = __nccwpck_require__(8006);
+const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile } = __nccwpck_require__(4337);
 
 const converter = new showdown.Converter();
 
-const getMdName = (mdFileName) => (mdFileName ? mdFileName.split(".")[0] : "");
+const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");
 const normalizeTextForLlms = (value = "") =>
   String(value).replace(/\s+/g, " ").trim();
-const getBlogRelPath = (filePath = "") => {
-  const idx = filePath.indexOf("/blog/");
-  const relPath =
-    idx !== -1 ? filePath.slice(idx + "/blog/".length) : path.basename(filePath);
-  return relPath.replace(/^\.\//, "");
-};
 const buildNavList = (navSet) =>
   [...navSet].filter((item) => item && item !== "posts").sort();
 
 async function main() {
-  const basename = core.getInput("basename") || "";
+  const basename = normalizeBasename(core.getInput("basename"));
   const siteLanguage = core.getInput("lang");
   const cname = core.getInput("cname");
   const gaId = core.getInput("gaId");
@@ -232856,23 +232922,20 @@ async function main() {
 
   // get home md
   const rootFiles = await fs.readdir(process.cwd());
-  const homeFile = rootFiles.find((item) => /\.md$/.test(item));
+  const homeFile = selectHomeFile(rootFiles, core.getInput("home"));
   const appName = getMdName(homeFile);
-  const homeRaw = await fs.readFile(`./${appName}.md`, "utf-8");
+  const homeRaw = await fs.readFile(`./${homeFile}`, "utf-8");
   const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
   // create blog, collect md files
   execSync(
     'mkdir blog && ls -d */ | grep -v "blog" | xargs -I {} cp -r ./{} ./blog/{} ',
   );
-  await fs.copy(`./${appName}.md`, `./blog/${appName}.md`);
+  for (const rootFile of rootFiles.filter(isContentMarkdown)) {
+    await fs.copy(`./${rootFile}`, `./blog/${rootFile}`);
+  }
   execSync('find ./blog -type f -not -name "*.md" | xargs -I {} rm -rf {}');
   execSync("find ./blog -type d -empty | xargs -n 1 rm -rf");
-
-  // render menu
-  execSync(
-    `cd blog && find . | sed -e "s/[^-][^/]*\\//  /g" -e "s/\.md//" | awk '{print substr($0, 3)}'  > ../wiki`,
-  );
 
   // download wiki app
   execSync(
@@ -232902,27 +232965,27 @@ async function main() {
     }
   }
 
-  const wiki = await fs.readFile("./wiki", "utf-8");
-
   const files = await tp.walkFile(
     "./blog",
-    (entry) => /\.md$/.test(entry.path),
+    (entry) => isContentMarkdown(entry.path),
     { withContent: true },
   );
 
   const navSet = new Set(["posts"]);
-  const navByPath = {};
-  const navFirst = {};
+  const navByPath = Object.create(null);
+  const navFirst = Object.create(null);
   const navTitles = Object.create(null);
 
   for (const file of files) {
+    const relPath = path.relative(path.resolve("blog"), path.resolve(file.path)).split(path.sep).join("/");
+    file.relPath = relPath;
     const { meta, body } = parseMdMeta(file.content);
     file.meta = meta;
     file.content = body;
     file.nav = sanitizeNav(meta.nav) || "posts";
     // Every page must know all navigation targets before rendering starts.
     if (!navFirst[file.nav]) {
-      navFirst[file.nav] = getPathMd5Id(file.path);
+      navFirst[file.nav] = getPathMd5Id(`/blog/${relPath}`);
     }
     if (file.nav !== "posts") {
       navSet.add(file.nav);
@@ -232930,39 +232993,15 @@ async function main() {
         navTitles[file.nav] = meta.navtitle;
       }
     }
-    const relPath = getBlogRelPath(file.path);
     navByPath[relPath] = file.nav;
     navByPath[relPath.replace(/\.md$/, "")] = file.nav;
   }
 
   const navList = buildNavList(navSet);
 
-  // render md5
-  /**
-   * @param {*} wiki
-   * @param {tp.EntryResult[]} files
-   * @returns
-   */
-  const renderWikiMd5 = (wiki, files) => {
-    if (wiki) {
-      return wiki
-        .split("\n")
-        .map((line) => {
-          const text = line.trim();
-          if (text) {
-            const file = files.find((item) => getMdName(item.name) === text);
-            if (file) {
-              const navSuffix =
-                file.nav && file.nav !== "posts" ? `:${file.nav}` : "";
-              return `${line}:${getPathMd5Id(file.path)}${navSuffix}`;
-            }
-            return `${line}`;
-          }
-        })
-        .join("\n");
-    }
-    return wiki;
-  };
+  const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
+  const homeId = getPathMd5Id(`/blog/${homeFile}`);
+  await fs.writeFile("./wiki", wikiMd5);
 
   const createHtml = (
     title,
@@ -232973,13 +233012,16 @@ async function main() {
     pageNav = "posts",
   ) => {
     const isIndex = fPath === "/";
-    const seoTitle = pageMeta.title || title;
-    const seoKeywords = pageMeta.keywords || "";
-    const seoDescription = pageMeta.description || "";
+    const isHome = isIndex || fPath === `/blog/${homeFile}`;
+    const seoTitle = pageMeta.title || parseTitle(title);
+    const seoDescription = pageMeta.description || (isIndex ? params_description : "") || plainDescription(content, converter);
+    const documentTitle = pageMeta.title || (isHome ? params_title || appName : `${parseTitle(title)} - ${params_title || appName}`);
+    const isNotFound = fPath === "/404";
+    const canonical = cname && !isNotFound ? encodeURI(`https://${cname}${basename}${isHome ? "/" : `/${pageNav}/${md5Id}/`}`) : "";
     const language = resolvePageLanguage(
-      pageMeta.lang, siteLanguage || homeMeta.lang, basename,
+      pageMeta.lang, resolvePageLanguage(siteLanguage, homeMeta.lang, basename), basename,
     );
-    const isArticle = !isIndex && fPath !== "/404" && fPath !== `/blog/${appName}.md`;
+    const isArticle = !isHome && !isNotFound;
     const dates = isArticle ? timeMap[md5Id] : null;
     const isChinese = language.startsWith("zh");
     const dateParts = [];
@@ -233004,25 +233046,7 @@ async function main() {
     }).replace(/</g, "\\u003c")}</script>`
       : "";
 
-    const indexTitle =
-      (pageMeta.title || (params_title && isIndex)) && isIndex
-        ? `<title>${escapeHtml(pageMeta.title || params_title)}</title>`
-        : "";
-    const indexKeywords =
-      pageMeta.keywords || params_keywords
-        ? `<meta name="keywords" content="${escapeHtml(
-            pageMeta.keywords || params_keywords,
-          )}">`
-        : "";
-    const indexDesc =
-      pageMeta.description || (params_description && isIndex)
-        ? `<meta name="description" content="${escapeHtml(
-            pageMeta.description || params_description,
-          )}">`
-        : "";
-
-    content = resolveMdLink(content, basename, navByPath);
-    const wikiMd5 = renderWikiMd5(wiki, files);
+    content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length));
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
       wikiMd5,
@@ -233030,6 +233054,7 @@ async function main() {
       fPath,
       pageNav,
       navTitles[pageNav] || pageNav,
+      homeId,
     );
     const navHeaderLinks = navList
       .map(
@@ -233039,6 +233064,9 @@ async function main() {
       .join("\n    ");
 
     let outHtml = template
+      .replace(/<title\b[^>]*>[\s\S]*?<\/title>/gi, "")
+      .replace(/<meta\b[^>]*>/gi, (tag) => /\bname\s*=\s*['"](?:description|keywords|robots)['"]/i.test(tag) ? "" : tag)
+      .replace(/<link\b[^>]*>/gi, (tag) => /\brel\s*=\s*['"]canonical['"]/i.test(tag) ? "" : tag)
       .replaceAll(`/__$basename$__`, basename)
       .replace(/<html\b[^>]*>/i, (tag) =>
         tag.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/ig, "")
@@ -233047,6 +233075,11 @@ async function main() {
       .replace(
         "<head>",
         `<head>
+    <title>${escapeHtml(documentTitle)}</title>
+    <meta name="description" content="${escapeHtml(seoDescription)}">
+    ${pageMeta.keywords || params_keywords ? `<meta name="keywords" content="${escapeHtml(pageMeta.keywords || params_keywords)}">` : ""}
+    ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ""}
+    ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
     ${dateMetadata}
     <style>
     html,
@@ -233241,28 +233274,33 @@ async function main() {
       }
     </style>
     <script>
-    window.__navlist = ${JSON.stringify(navList)}
-    window.__navFirst = ${JSON.stringify(navFirst)}
-    window.__navTitles = ${JSON.stringify(navTitles).replace(/</g, "\\u003c")}
-    window.__nav = "${pageNav}"
-    window.__title = "${parseTitle(seoTitle)}"
+    window.__navlist = ${scriptJSON(navList)}
+    window.__navFirst = JSON.parse(${scriptJSON(JSON.stringify(navFirst))})
+    window.__navTitles = JSON.parse(${scriptJSON(JSON.stringify(navTitles))})
+    window.__nav = ${scriptJSON(pageNav)}
+    window.__homeId = ${scriptJSON(homeId)}
+    window.__is404 = ${scriptJSON(isNotFound)}
+    window.__isArticle = ${scriptJSON(isArticle)}
+    window.__publishedTime = ${scriptJSON(dates?.published || "")}
+    window.__modifiedTime = ${scriptJSON(dates?.modified || "")}
+    window.__title = ${scriptJSON(seoTitle)}
     window.__backgroundImage = ""
-    window.__basename = '${basename}'
-    window.__buttomlinksUri = '${buttomlinksUri}'
-    window.__expandAllMenu = '${expandAllMenu || ""}'
-    window.__adsSlotHtml = '${encodeURIComponent(gaAdsSlotHtml)}'
-    window.__i18nConfig = ${i18nConfig || "null"}
-    window.__expandDirs = ${JSON.stringify(expandDirs)}
-    window.__wiki = \`${wikiMd5}\`
-    window.__blog = \`${encodeURIComponent(content)}\`
-    window.__updateTime = "${timeMap[md5Id] ? Math.floor(Date.parse(timeMap[md5Id].modified) / 1000) : ""}"
-    window.__copyrightName = "${copyrightName || ""}"
+    window.__basename = ${scriptJSON(basename)}
+    window.__buttomlinksUri = ${scriptJSON(buttomlinksUri)}
+    window.__expandAllMenu = ${scriptJSON(expandAllMenu || "")}
+    window.__adsSlotHtml = ${scriptJSON(encodeURIComponent(gaAdsSlotHtml))}
+    window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
+    window.__expandDirs = ${scriptJSON(expandDirs)}
+    window.__wiki = ${scriptJSON(wikiMd5)}
+    window.__blog = ${scriptJSON(encodeURIComponent(content))}
+    window.__updateTime = ${scriptJSON(timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
+    window.__copyrightName = ${scriptJSON(copyrightName || "")}
     </script>`,
       )
       .replace(
         '<div id="root"></div>',
         `<div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
-    <a class="ssr-topheader-a" href="${basename}/">${appName}</a>
+    <a class="ssr-topheader-a" href="${basename}/">${escapeHtml(appName)}</a>
     ${navHeaderLinks}
     </nav></header><div class="ssr-wiki">
       <main class="ssr-wiki-content">
@@ -233277,59 +233315,6 @@ async function main() {
       </aside>
     </div></div><div id="root"></div>`,
       );
-
-    if (indexTitle) {
-      outHtml = outHtml.replace("<title>saber2prの窝</title>", indexTitle);
-    } else {
-      const displayTitle = params_title || appName;
-      const pageTitle = pageMeta.title || title;
-      outHtml = outHtml.replace(
-        "<title>saber2prの窝</title>",
-        `<title>${
-          pageMeta.title
-            ? escapeHtml(pageMeta.title)
-            : pageTitle === appName
-              ? displayTitle
-              : `${parseTitle(pageTitle)} - ${displayTitle}`
-        }</title>`,
-      );
-    }
-
-    if (indexKeywords) {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        indexKeywords,
-      );
-    } else if (pageMeta.keywords) {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        `<meta name="keywords" content="${escapeHtml(pageMeta.keywords)}">`,
-      );
-    } else {
-      outHtml = outHtml.replace(
-        '<meta name="keywords" content="量化交易,freqtrade,web3,react,antd,typescript,javascript,css,html,前端学习,前端进阶,个人博客">',
-        "",
-      );
-    }
-
-    if (indexDesc) {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        indexDesc,
-      );
-    } else if (pageMeta.description) {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        `<meta name="description" content="${escapeHtml(pageMeta.description)}">`,
-      );
-    } else {
-      outHtml = outHtml.replace(
-        '<meta name="description" content="长期更新前端技术文章,分享前端技术经验">',
-        `<meta name="description" content="${content
-          .replace(/"/g, " ")
-          .slice(0, 113)}…">`,
-      );
-    }
 
     if (gaId) {
       outHtml = outHtml.replace(
@@ -233368,21 +233353,15 @@ async function main() {
   const mdLinks = [];
 
   for (const file of files) {
-    const dir = path.dirname(file.path);
     const title = path.parse(file.path).name;
-    const targetDir = path.join(dir, title);
-    await fs.mkdir(targetDir, { recursive: true });
-
-    const idx = file.path.indexOf("/blog");
-    const fPath = file.path.slice(idx);
-
-    const md5Id = getPathMd5Id(file.path);
+    const fPath = `/blog/${file.relPath}`;
+    const md5Id = getPathMd5Id(fPath);
     const navRootDir = path.join(process.cwd(), file.nav);
     const postDir = path.join(navRootDir, `${md5Id}`);
     await fs.mkdir(postDir, { recursive: true });
 
     const pageTitle = file.meta.title || title;
-    const pageContent = resolveMdLink(file.content, basename, navByPath);
+    const pageContent = resolveMdLink(file.content, basename, navByPath, file.relPath);
 
     await fs.writeFile(
       path.join(postDir, "index.html"),
@@ -233400,8 +233379,7 @@ async function main() {
       pageContent,
     );
 
-    const navIdx = postDir.indexOf(file.nav);
-    urls.push("/" + postDir.slice(navIdx) + "/");
+    if (file.relPath !== homeFile) urls.push({ path: `/${file.nav}/${md5Id}/`, lastmod: timeMap[md5Id]?.modified });
     mdLinks.push({
       title: parseTitle(pageTitle),
       path: `/${file.nav}/${md5Id}.md`,
@@ -233411,11 +233389,11 @@ async function main() {
   if (cname) {
     await fs.writeFile(
       path.join(process.cwd(), "robots.txt"),
-      `Sitemap: https://${cname}/sitemap.xml`,
+      `Sitemap: https://${cname}${basename}/sitemap.xml`,
     );
     await fs.writeFile(
       path.join(process.cwd(), "sitemap.xml"),
-      createSitemap(cname, basename, urls),
+      createSitemap(cname, basename, urls, timeMap[homeId]?.modified),
     );
   }
 
@@ -233427,7 +233405,7 @@ async function main() {
     path.join(process.cwd(), "index.html"),
     createHtml(
       homeMeta.title || appName,
-      resolveMdLink(homeBody, basename, navByPath),
+      resolveMdLink(homeBody, basename, navByPath, homeFile),
       md5(appName),
       "/",
       homeMeta,
@@ -233473,11 +233451,12 @@ async function main() {
 
   // deploy
   execSync("git add .");
-  execSync(`git commit . -m 'chore: deploy wiki'`);
+  const staged = String(execSync("git diff --cached --name-only", { encoding: "utf8" })).trim();
+  if (staged) execSync(`git commit . -m 'chore: deploy wiki'`);
   execSync(`git push origin -u -f master:gh-pages`);
 }
 
-main().catch(console.log);
+main().catch((error) => core.setFailed(error instanceof Error ? error.message : String(error)));
 
 })();
 

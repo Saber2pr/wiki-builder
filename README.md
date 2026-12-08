@@ -28,6 +28,11 @@ jobs:
 
 In the git repo, just write markdown files, and support tree directory level generation of side menu bars.
 
+The homepage defaults to the root `README.md`, then the first root content
+Markdown file. Set the Action's `home` input to select another root filename
+(for example, `home: 妖梦博客.md`). `AGENTS.md` and `CLAUDE.md` are not used as
+homepage/menu articles. Other root Markdown files are included as articles.
+
 When CI is built, it will be compiled into HTML static files, which is SEO friendly.
 
 ### Navigation metadata
@@ -60,8 +65,8 @@ Custom labels require the wiki frontend template with `__navTitles` support.
 
 Generated HTML separates the main content (`main` and `article`) from the header
 navigation (`header`/`nav`) and article directory (`aside`/`nav`). Existing CSS
-classes and article URLs are preserved. These changes apply to the static HTML;
-the wiki frontend's own React markup is managed by its separate repository.
+classes and article URLs are preserved. The corresponding wiki frontend update
+also preserves these landmarks and article dates after React takes over.
 
 Set `lang` in Markdown front matter to override the language for a page:
 
@@ -83,6 +88,22 @@ Git dates are a fallback for publication history, not a record of when the page
 first went live. Use `fetch-depth: 0` to supply full history. Shallow checkouts
 omit the publication date, and files without history omit dates entirely.
 The home page and 404 page do not receive article date metadata.
+
+Page titles and summaries are emitted into the original HTML. When no description
+is supplied, the builder derives plain text from Markdown instead of copying its
+raw markup. With `cname`, pages receive canonical URLs and the sitemap/robots
+links include `basename`; the home Markdown's article alias canonicalizes to the
+site home. Generated 404 pages receive `noindex,follow` and no canonical URL.
+
+Menus identify articles by complete source paths, so identically named files in
+different directories remain separate. Known `/blog/...` links are rewritten to
+the article's own nav path, including relative Markdown links, inline/list/reference
+links and query/hash suffixes. External `.md` links retain their suffix in wiki
+mode. The wiki runtime safely recovers exact legacy routes and offers choices
+for ambiguous or partial matches; it does not redirect a missing URL to itself.
+
+See [the integration review](docs/wiki-builder-review.md) for verified coverage
+and hosting/type-check limitations.
 
 ## More config
 
