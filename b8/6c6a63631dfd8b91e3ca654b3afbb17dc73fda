@@ -1,0 +1,30 @@
+test/render-edge-cases.test.js
+  s_1cae13d6ddc4e7::t_8dc46c7cc44efe 10,12,20-23
+  s_1cae13d6ddc4e7::t_e100c40efa1d11 1-9,11,13-19,24-34
+index.js
+  s_1cae13d6ddc4e7::t_33a12d6dfc3aef 20
+docs/wiki-builder-review.md
+  s_1cae13d6ddc4e7::t_3817add69285bd 32-35,39,41,48
+renderWikiMenu.js
+  s_1cae13d6ddc4e7::t_33a12d6dfc3aef 162-191,196-197
+README.md
+  s_1cae13d6ddc4e7::t_3817add69285bd 121-130
+dist/index.js
+  s_1cae13d6ddc4e7::t_ce11ca227cab6f 38817-38846,38851-38852,41889
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b86c6a63631dfd8b91e3ca654b3afbb17dc73fda",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
