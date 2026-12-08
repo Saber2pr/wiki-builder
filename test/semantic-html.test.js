@@ -20,7 +20,7 @@ test("page language respects overrides and recognizes Chinese site paths", () =>
 
 test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "wiki-semantic-html-"));
-  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 20 }));
   const repo = path.join(root, "repo");
   fs.mkdirSync(repo);
   const git = (args, cwd = repo, env = {}) => execFileSync("git", args, {

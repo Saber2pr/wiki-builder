@@ -1,4 +1,4 @@
-const { parse, getAbsPath } = require("@saber2pr/tree-lang");
+const { parse } = require("@saber2pr/tree-lang");
 const crc = require("crc");
 const path = require("path");
 const { escapeHtml } = require("./parseMdMeta");
@@ -9,7 +9,9 @@ const md5 = (str) => crc.crc32(str);
 const parseTree = (menu, base = "blog") => {
   const tree = parse(menu, (n) => {
     n.title = n.name;
-    n.path = `/${base}/` + getAbsPath(n);
+    const parts = [];
+    for (let node = n; node.parent; node = node.parent) parts.unshift(node.name);
+    n.path = `/${base}/` + parts.join("/");
     return n;
   });
   tree.title = base;
@@ -42,6 +44,7 @@ const renderMenu = (
   root,
   md5Id,
   fPath,
+  isTreeRoot = false,
 ) => {
   let isLeaf = !root.children;
 
@@ -54,7 +57,7 @@ const renderMenu = (
     }">${escapeHtml(parseTitle(nodeName))}</a>`;
   }
 
-  if (root.name === "root") {
+  if (isTreeRoot) {
     const rootInner = getArray(root.children)
       .map((item) => {
         const rendered = renderMenu(
@@ -125,7 +128,7 @@ const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navT
   });
   expandDirs = [];
   return {
-    menu: renderMenu(basename, tree, md5Id, fPath),
+    menu: renderMenu(basename, tree, md5Id, fPath, true),
     expandDirs,
   };
 };

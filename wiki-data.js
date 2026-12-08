@@ -1,5 +1,9 @@
+const fs = require("fs/promises");
+const path = require("path");
+
 const parseWikiLeaf = (value = "") => {
-  const match = value.match(/^(.*):(\d+(?:\/\d+)*)(?::([^:]+))?$/);
+  const match = value.match(/^(.*):(\d+(?:\/\d+)*):@([^:]+)$/)
+    || value.match(/^(.*):(\d+(?:\/\d+)*)(?::([^:]+))?$/);
   return match
     ? { name: match[1], href: match[2], nav: match[3] || "posts" }
     : { name: value, href: "", nav: "posts" };
@@ -26,7 +30,7 @@ const buildWikiMenu = (files, getPathMd5Id) => {
       parent = directory;
     }
     const name = segments.at(-1).replace(/\.md$/, "");
-    parent.children.push({ name: `${name}:${getPathMd5Id(`/blog/${file.relPath}`)}${file.nav !== "posts" ? `:${file.nav}` : ""}` });
+    parent.children.push({ name: `${name}:${getPathMd5Id(`/blog/${file.relPath}`)}:@${file.nav}` });
   }
   const render = (node, depth) => `${"  ".repeat(depth)}${node.name}${node.children ? `\n${node.children.map((child) => render(child, depth + 1)).join("\n")}` : ""}`;
   return root.children.map((node) => render(node, 0)).join("\n");
@@ -38,6 +42,28 @@ const normalizeBasename = (value = "") => {
 };
 
 const isContentMarkdown = (value) => /\.md$/.test(value) && !/(^|\/)(AGENTS|CLAUDE)\.md$/i.test(value);
+
+const collectMarkdownFiles = async (root) => {
+  const files = [];
+  const walk = async (relative = "") => {
+    const entries = (await fs.readdir(path.join(root, relative), { withFileTypes: true }))
+      .sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+    for (const entry of entries) {
+      const relPath = relative ? `${relative}/${entry.name}` : entry.name;
+      if (entry.isFile() && isContentMarkdown(relPath)) {
+        const source = path.join(root, relPath);
+        files.push({ path: source, relPath, name: entry.name, content: await fs.readFile(source, "utf8") });
+      }
+    }
+    for (const entry of entries) {
+      if (entry.isDirectory() && !entry.name.startsWith(".") && entry.name !== "node_modules") {
+        await walk(relative ? `${relative}/${entry.name}` : entry.name);
+      }
+    }
+  };
+  await walk();
+  return files;
+};
 
 const selectHomeFile = (files, configured = "") => {
   const candidates = files.filter(isContentMarkdown);
@@ -61,4 +87,33 @@ const plainDescription = (markdown, converter) => {
   return plain.length > 160 ? `${plain.slice(0, 160)}…` : plain;
 };
 
-module.exports = { parseWikiLeaf, scriptJSON, buildWikiMenu, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile };
+const renderMarkdown = (markdown, converter) => {
+  const rendered = converter.makeHtml(markdown);
+  const ignored = /<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>/gi;
+  const used = new Set(Array.from(rendered.replace(ignored, "").matchAll(/\sid="([^"]+)"/g), match => match[1])
+    .filter(id => !/^-\d+$|-NaN$/.test(id)));
+  const headingIds = [];
+  const html = rendered.replace(/<!--[^]*?-->|<(script|style)\b[^>]*>[^]*?<\/\1>|<h([1-6])\b([^>]*)>([^]*?)<\/h\2>/gi,
+    (all, ignoredTag, level, attributes, body) => {
+      if (!level) return all;
+      const match = attributes.match(/\sid="([^"]*)"/);
+      if (!match) {
+        headingIds.push({ tagName: `h${level}`, id: null });
+        return all;
+      }
+      let id = match[1];
+      if (!id || /^-\d+$|-NaN$/.test(id)) {
+        const base = plainDescription(body, { makeHtml: value => value }).toLowerCase()
+          .replace(/\s+/g, "-").replace(/[^\p{L}\p{N}_-]/gu, "") || "section";
+        id = base;
+        let suffix = 1;
+        while (used.has(id)) id = `${base}-${suffix++}`;
+        used.add(id);
+      }
+      headingIds.push({ tagName: `h${level}`, id });
+      return `<h${level}${attributes.replace(match[0], ` id="${id}"`)}>${body}</h${level}>`;
+    });
+  return { html, headingIds };
+};
+
+module.exports = { parseWikiLeaf, scriptJSON, buildWikiMenu, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown };

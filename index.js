@@ -1,5 +1,4 @@
 const { execSync } = require("child_process");
-const tp = require("@saber2pr/ts-compiler");
 const fs = require("fs-extra");
 const path = require("path");
 const showdown = require("showdown");
@@ -16,7 +15,7 @@ const {
 const { createMdGitDatesJson } = require("./get-md-git-times");
 const { parseMdMeta, sanitizeNav, escapeHtml } = require("./parseMdMeta");
 const { resolvePageLanguage } = require("./page-metadata");
-const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile } = require("./wiki-data");
+const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = require("./wiki-data");
 
 const converter = new showdown.Converter();
 
@@ -66,15 +65,8 @@ async function main() {
   const homeRaw = await fs.readFile(`./${homeFile}`, "utf-8");
   const { meta: homeMeta, body: homeBody } = parseMdMeta(homeRaw);
 
-  // create blog, collect md files
-  execSync(
-    'mkdir blog && ls -d */ | grep -v "blog" | xargs -I {} cp -r ./{} ./blog/{} ',
-  );
-  for (const rootFile of rootFiles.filter(isContentMarkdown)) {
-    await fs.copy(`./${rootFile}`, `./blog/${rootFile}`);
-  }
-  execSync('find ./blog -type f -not -name "*.md" | xargs -I {} rm -rf {}');
-  execSync("find ./blog -type d -empty | xargs -n 1 rm -rf");
+  // Snapshot original Markdown before writing any generated output.
+  const files = await collectMarkdownFiles(process.cwd());
 
   // download wiki app
   execSync(
@@ -104,20 +96,13 @@ async function main() {
     }
   }
 
-  const files = await tp.walkFile(
-    "./blog",
-    (entry) => isContentMarkdown(entry.path),
-    { withContent: true },
-  );
-
   const navSet = new Set(["posts"]);
   const navByPath = Object.create(null);
   const navFirst = Object.create(null);
   const navTitles = Object.create(null);
 
   for (const file of files) {
-    const relPath = path.relative(path.resolve("blog"), path.resolve(file.path)).split(path.sep).join("/");
-    file.relPath = relPath;
+    const relPath = file.relPath;
     const { meta, body } = parseMdMeta(file.content);
     file.meta = meta;
     file.content = body;
@@ -186,6 +171,7 @@ async function main() {
       : "";
 
     content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length));
+    const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
       wikiMd5,
@@ -431,6 +417,7 @@ async function main() {
     window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
     window.__expandDirs = ${scriptJSON(expandDirs)}
     window.__wiki = ${scriptJSON(wikiMd5)}
+    window.__headingIds = ${scriptJSON(rendered.headingIds)}
     window.__blog = ${scriptJSON(encodeURIComponent(content))}
     window.__updateTime = ${scriptJSON(timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
     window.__copyrightName = ${scriptJSON(copyrightName || "")}
@@ -446,7 +433,7 @@ async function main() {
         <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">
           <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
           ${dateMarkup}
-          <div class="ssr-content-main">${converter.makeHtml(content)}</div>
+          <div class="ssr-content-main">${rendered.html}</div>
         </${isArticle ? "article" : "section"}>
       </main>
       <aside class="ssr-wiki-menu">

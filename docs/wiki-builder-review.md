@@ -19,16 +19,23 @@ Scope: Markdown → wiki-builder → generated HTML/globals → wiki mode. The s
 | 404 recovery | Substring matches could target directories or unrelated articles; percent decoding could throw; self redirects were possible | Match complete numeric routes/source paths first, retain ambiguous choices, do not auto-redirect partial matches, exclude the current URL and safely decode URLs |
 | 404 SEO | Error pages could look indexable; an actual article titled `404` could be treated as an error | Emit an explicit error-page flag, noindex the generated 404 page and omit its canonical |
 | Date keys | A nested directory named blog could truncate Git-date lookup keys | Keep relative source paths intact and verify agreement with article route IDs |
+| Numeric nav | Colon-delimited metadata confused a numeric nav with an article ID | Generate explicit `name:id:@nav` leaves, keeping existing IDs/URLs and reading legacy payloads in both parsers; requires the companion template update |
+| Source collection | Shell staging failed on a real blog directory and excluded names containing blog | Snapshot source Markdown directly with filesystem traversal before writing output, without moving/removing source directories |
+| Named root folders | tree-lang treated every directory named root as its synthetic root | Compute wiki paths from parent identity and render only the actual root as synthetic; standalone parsing stays unchanged |
+| Heading links | Chinese headings had empty IDs and React discarded heading IDs; hash changes also overwrote the SEO title | Supply unique Unicode fallback IDs while retaining existing English IDs, reuse IDs in ordinary/KaTeX rendering, and keep wiki document titles on hash changes |
+| Home labels | Splitting metadata on the first colon truncated colon-containing home filenames | Parse the full leaf metadata before selecting its display name |
+| Recovery suffixes | Exact 404 recovery dropped query parameters and fragments | Preserve both when redirecting to the recovered article |
 
 ## Verification
 
-- `yarn test`: 9 builder tests, including homepage selection and full static generation, duplicate basenames, dotted/colon names, dictionary keys, inline/reference links, canonical/sitemap/robots, all-page nav entries, nesting, Git dates and error-page flags.
+- `yarn test`: 11 builder tests, including homepage selection and full static generation, duplicate basenames, dotted/colon names, dictionary keys, inline/reference links, canonical/sitemap/robots, all-page nav entries, nesting, Git dates, error-page flags, numeric nav, named source directories and heading IDs.
 - `yarn package`: Action bundle built successfully.
-- Companion wiki `yarn test:wiki`: 7 tests covering nav trees, nested route lookup, 404 ambiguity/full-route matching/malformed percent sequences/self-loop protection real articles titled 404 and external Markdown URLs without changing standalone behavior.
+- Companion wiki `yarn test:wiki`: 10 tests covering nav trees, nested route lookup, numeric nav and named roots, heading ID reuse, 404 ambiguity/full-route matching/malformed percent sequences/self-loop protection and query/fragment retention, real articles titled 404 and external Markdown URLs without changing standalone behavior.
 - Companion wiki `yarn build:wiki`: succeeded.
 - Full-generation tests were also run against the newly built wiki template and packaged Action entry.
 - Local browser checks used a generated fixture site: home → essays → life, nested article expansion/highlighting, cross-group search followed by navigation, exact legacy-path 404 recovery, multiple 404 choices, partial suggestions without redirect, wrong-parent numeric routes, malformed-percent URLs and normal articles titled 404.
 - React takeover was checked to leave one main landmark; article publication/modification dates were checked with seeded fixture timestamps. Real timestamp extraction is separately covered using actual Git commits and a rename.
+- Second-pass local browser checks confirmed numeric-tab → life navigation/highlighting, real root/subdirectory expansion, full colon-containing home labels, Chinese anchor targets with unchanged document titles, and 404 recovery from the wrong group to a numeric nav.
 
 The repository's default `tsc --noEmit` remains blocked by the existing `lz-string` ambient type package. An explicit-ambient-types diagnostic additionally reports existing dependency declaration conflicts and unrelated API lyric typing errors. These are outside the wiki integration scope; a clean whole-repository type check is not claimed.
 

@@ -54,6 +54,7 @@ navTitle: 教程
 Files with the same `nav` share one menu item. The first nonempty `navTitle` found
 for that group is used across the site, so keep titles consistent within a group.
 Without `nav`, files keep the default `posts` behavior.
+Numeric groups such as `nav: 2026` are supported with the updated wiki template.
 
 Custom nav tabs omit a top-level directory whose name matches that tab's `nav`
 or `navTitle`. For example, the `我的随笔` directory is omitted in a tab with
@@ -104,6 +105,10 @@ the article's own nav path, including relative Markdown links, inline/list/refer
 links and query/hash suffixes. External `.md` links retain their suffix in wiki
 mode. The wiki runtime safely recovers exact legacy routes and offers choices
 for ambiguous or partial matches; it does not redirect a missing URL to itself.
+Exact recovery preserves query parameters and heading fragments. Heading IDs
+remain stable after React renders the page, including Chinese headings; English
+heading IDs retain their existing format. Source directories named `blog`,
+`my-blog` or `root` are supported without a staging-directory conflict.
 
 See [the integration review](docs/wiki-builder-review.md) for verified coverage
 and hosting/type-check limitations.
