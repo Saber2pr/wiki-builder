@@ -1,0 +1,39 @@
+renderWikiMenu.js
+  s_1cae13d6ddc4e7::t_280ffe03a34a50 141,150,153-156
+  s_1cae13d6ddc4e7::t_a0a9fb24557ef2 169-172
+index.js
+  s_1cae13d6ddc4e7::t_280ffe03a34a50 69-70,180,497
+  s_1cae13d6ddc4e7::t_ebc358c62a5b11 129-135
+  s_1cae13d6ddc4e7::t_a0a9fb24557ef2 503,541
+dist/index.js
+  s_1cae13d6ddc4e7::t_8a525b96ac6a9f 41969-41975
+  s_1cae13d6ddc4e7::t_6160a4fa7ea1f6 38796,38805,38808-38811,38824-38827,38937,38947-38948,41909-41910,42020,42337,42343,42381
+README.md
+  s_1cae13d6ddc4e7::t_9f22f8e268b80f 112-119
+wiki-data.js
+  s_1cae13d6ddc4e7::t_280ffe03a34a50 46,56-57
+test/nav-third-review.test.js
+  s_1cae13d6ddc4e7::t_a0a9fb24557ef2 12,15,24
+  s_1cae13d6ddc4e7::t_1d7322adde6720 1-10,13-14,17-23,25-35,39
+  s_1cae13d6ddc4e7::t_9f22f8e268b80f 36-38,42-50
+  s_1cae13d6ddc4e7::t_ebc358c62a5b11 40-41,51
+  s_1cae13d6ddc4e7::t_5253376998e483 11,16
+docs/wiki-builder-review.md
+  s_1cae13d6ddc4e7::t_9f22f8e268b80f 28-31,35,37,43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "462b6f27fe03ac05e073fc319bbfa2ef97371128",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
