@@ -17,7 +17,7 @@ const { parseMdMeta, sanitizeNav, escapeHtml } = require("./parseMdMeta");
 const { resolvePageLanguage } = require("./page-metadata");
 const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = require("./wiki-data");
 
-const converter = new showdown.Converter();
+const converter = new showdown.Converter({ tables: true, tasklists: true, strikethrough: true });
 
 const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");

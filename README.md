@@ -118,6 +118,16 @@ content. Directory labels containing colons are kept as literal directory names.
 The generated menu is available as `wiki.txt`. The legacy `wiki` data file is
 also written when it does not conflict with a source directory or `nav: wiki`.
 
+Original HTML includes tables, task lists and strikethrough markup, matching
+these GFM features in the client renderer. Markdown article destinations can
+contain balanced or escaped parentheses.
+
+404 recovery only treats a full route, full source path or title-only request
+as exact. A matching title under a wrong parent remains a suggestion. Numeric
+`blog` paths can represent either a nav route or a legacy source path; multiple
+exact interpretations are offered as choices. Manual choices preserve the
+original query/fragment and retain the 404 heading and explanation.
+
 See [the integration review](docs/wiki-builder-review.md) for verified coverage
 and hosting/type-check limitations.
 

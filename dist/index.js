@@ -38814,13 +38814,42 @@ const resolveMdLink = (content, basename, navByPath = {}, sourcePath = "", asset
     const nav = getNavForBlogPath(navByPath, relPath);
     return `${basename}/${nav}/${getPathMd5Id(`/blog/${relPath}`)}/${suffix}`;
   };
+  const markdownDestination = (value, angle = false) => {
+    const unescaped = value.replace(/\\([^\w\s])/g, "$1");
+    const mapped = rewrite(unescaped);
+    return mapped === unescaped ? value : angle ? mapped : mapped.replace(/[()]/g, "\\$&");
+  };
+  const inlineLinks = (text) => {
+    const openings = /\]\(\s*/g;
+    let out = "", written = 0, match;
+    while ((match = openings.exec(text))) {
+      const angle = text[openings.lastIndex] === "<";
+      const start = openings.lastIndex + (angle ? 1 : 0);
+      let end = start, depth = 0;
+      for (; end < text.length; end++) {
+        const ch = text[end];
+        if (ch === "\\" && end + 1 < text.length) { end++; continue; }
+        if (angle) {
+          if (ch === ">" || ch === "\n") break;
+        } else {
+          if (/\s/.test(ch) || (ch === ")" && depth === 0)) break;
+          if (ch === "(") depth++;
+          else if (ch === ")") depth--;
+        }
+      }
+      if (end === text.length || depth || (angle && text[end] !== ">")) continue;
+      out += text.slice(written, start) + markdownDestination(text.slice(start, end), angle);
+      written = end;
+      openings.lastIndex = end;
+    }
+    return out + text.slice(written);
+  };
   // Do not rewrite code examples. Handle inline links, angle-bracket destinations,
   // reference definitions and raw HTML anchors, including links in list items.
   return content.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/g).map((part, index) => {
     if (index % 2) return part;
-    return part
-      .replace(/(\]\(\s*)(?:<([^>]+)>|([^\s)]+))/g, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
-      .replace(/^(\s*\[[^\]]+\]:\s*)(?:<([^>]+)>|([^\s]+))/gm, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${rewrite(angle)}>` : rewrite(url)}`)
+    return inlineLinks(part)
+      .replace(/^(\s*\[[^\]]+\]:\s*)(?:<([^>]+)>|([^\s]+))/gm, (all, prefix, angle, url) => `${prefix}${angle !== undefined ? `<${markdownDestination(angle, true)}>` : markdownDestination(url)}`)
       .replace(/<(?:a|img|source|video|audio)\b[^>]*>/gi, tag => tag.replace(
         /(\s(?:href|src|poster)\s*=\s*)(["'])([^"']*)\2/gi,
         (all, prefix, quote, url) => `${prefix}${quote}${rewrite(url)}${quote}`,
@@ -41857,7 +41886,7 @@ const { parseMdMeta, sanitizeNav, escapeHtml } = __nccwpck_require__(6235);
 const { resolvePageLanguage } = __nccwpck_require__(8006);
 const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = __nccwpck_require__(4337);
 
-const converter = new showdown.Converter();
+const converter = new showdown.Converter({ tables: true, tasklists: true, strikethrough: true });
 
 const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");
