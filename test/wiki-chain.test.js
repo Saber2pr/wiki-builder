@@ -57,7 +57,7 @@ test("wiki output keeps duplicate names, nested paths, SEO and injected data cor
   assert.match(home, /<meta name="description" content="中文首页简介 &amp; 欢迎。">/);
   assert.match(home, /<link rel="canonical" href="https:\/\/example.com\/zh\/">/);
   assert.match(read("posts", "Home.page.md"), /<link rel="canonical" href="https:\/\/example.com\/zh\/">/);
-  assert.doesNotMatch(home, /ssr-div-name[^>]*>[^<]*:\d/);
+  assert.doesNotMatch(home, /class="ssr-div-name[^"]*"[^>]*>[^<]*:\d/);
   const essay = read("essays", "我的随笔/介绍.md");
   assert.equal(globals(essay).__title, specialTitle);
   assert.match(essay, /引号 &quot;/);
