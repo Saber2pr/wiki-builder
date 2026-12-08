@@ -26,6 +26,9 @@ jobs:
 
 ## How to use
 
+The examples track `master`; use a release containing these features if you prefer
+a pinned version.
+
 In the git repo, just write markdown files, and support tree directory level generation of side menu bars.
 
 The homepage defaults to the root `README.md`, then the first root content
@@ -111,7 +114,7 @@ and hosting/type-check limitations.
 - uses: actions/checkout@v4.1.1
   with:
     fetch-depth: 0
-- uses: Saber2pr/wiki-builder@v0.0.90
+- uses: Saber2pr/wiki-builder@master
   with:
     lang: zh-CN # optional, default HTML language; Markdown lang overrides this
     cname: saber2pr.top # optional, your website cname
