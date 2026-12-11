@@ -1,0 +1,19 @@
+package.json
+  s_4cbe116aa39698::t_5c8164948fe4d2 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c26d00759c8ebd0fbb9149e903000cfd4b7b89cd",
+  "prompts": {},
+  "sessions": {
+    "s_4cbe116aa39698": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a262e7-4e9f-7381-b400-4e2612771a4a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
