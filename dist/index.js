@@ -38892,6 +38892,60 @@ module.exports = {
 
 /***/ }),
 
+/***/ 181:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+const { escapeHtml } = __nccwpck_require__(6235);
+
+// XML 1.0 excludes control characters and unpaired surrogates, even in CDATA.
+const xml = (value = "") => escapeHtml(String(value).replace(
+  /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "",
+));
+const timestamp = value => value && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
+const rssDate = value => new Date(value).toUTCString();
+
+const createRss = ({ base, title, description, language, items }) => {
+  const articles = items.map(item => ({
+    ...item,
+    publishedAt: timestamp(item.published),
+    modifiedAt: timestamp(item.modified),
+  })).sort((a, b) =>
+    (b.publishedAt ?? b.modifiedAt ?? -Infinity) - (a.publishedAt ?? a.modifiedAt ?? -Infinity)
+      || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+  ).slice(0, 50);
+  const changes = articles.flatMap(item => [item.modifiedAt, item.publishedAt]).filter(value => value !== null);
+  const lastChange = changes.length ? Math.max(...changes) : null;
+  const homeUrl = encodeURI(`${base}/`);
+  const feedUrl = encodeURI(`${base}/feed.xml`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>${xml(title)}</title>
+<link>${xml(homeUrl)}</link>
+<description>${xml(description || title)}</description>
+<language>${xml(language)}</language>
+<atom:link href="${xml(feedUrl)}" rel="self" type="application/rss+xml" />
+${lastChange !== null ? `<lastBuildDate>${rssDate(lastChange)}</lastBuildDate>` : ""}
+${articles.map(item => {
+    const url = encodeURI(`${base}${item.path}`);
+    return `<item>
+<title>${xml(item.title)}</title>
+<link>${xml(url)}</link>
+<guid isPermaLink="true">${xml(url)}</guid>
+<description>${xml(escapeHtml(item.description))}</description>
+<category>${xml(item.category)}</category>
+${item.publishedAt !== null ? `<pubDate>${rssDate(item.publishedAt)}</pubDate>` : ""}
+</item>`;
+  }).join("\n")}
+</channel>
+</rss>\n`;
+};
+
+module.exports = { createRss };
+
+
+/***/ }),
+
 /***/ 6831:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
@@ -41873,6 +41927,7 @@ const path = __nccwpck_require__(1017);
 const showdown = __nccwpck_require__(1872);
 const core = __nccwpck_require__(2186);
 const { createSitemap } = __nccwpck_require__(6831);
+const { createRss } = __nccwpck_require__(181);
 const {
   renderWikiMenu,
   getPathMd5Id,
@@ -41995,6 +42050,8 @@ async function main() {
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
+  const feedBase = cname ? `https://${cname}${basename}` : "";
+  const feedTitle = homeMeta.title || params_title || appName;
   await fs.writeFile("./wiki.txt", wikiMd5);
   // Preserve the old data endpoint when it does not collide with a source
   // directory or the wiki nav. Pages themselves always use the injected data.
@@ -42083,6 +42140,7 @@ async function main() {
     <meta name="description" content="${escapeHtml(seoDescription)}">
     ${pageMeta.keywords || params_keywords ? `<meta name="keywords" content="${escapeHtml(pageMeta.keywords || params_keywords)}">` : ""}
     ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ""}
+    ${feedBase ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(feedTitle)}" href="${escapeHtml(encodeURI(`${feedBase}/feed.xml`))}">` : ""}
     ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
     ${dateMetadata}
     <style>
@@ -42437,6 +42495,7 @@ async function main() {
 
   const urls = [];
   const mdLinks = [];
+  const feedItems = [];
 
   for (const file of files) {
     const title = path.parse(file.path).name;
@@ -42465,7 +42524,18 @@ async function main() {
       pageContent,
     );
 
-    if (file.relPath !== homeFile) urls.push({ path: `/${file.nav}/${md5Id}/`, lastmod: timeMap[md5Id]?.modified });
+    if (file.relPath !== homeFile) {
+      const articlePath = `/${file.nav}/${md5Id}/`;
+      urls.push({ path: articlePath, lastmod: timeMap[md5Id]?.modified });
+      feedItems.push({
+        path: articlePath,
+        title: parseTitle(pageTitle),
+        description: file.meta.description || plainDescription(file.content, converter),
+        category: navTitles[file.nav] || file.nav,
+        published: timeMap[md5Id]?.published,
+        modified: timeMap[md5Id]?.modified,
+      });
+    }
     mdLinks.push({
       title: parseTitle(pageTitle),
       path: `/${file.nav}/${md5Id}.md`,
@@ -42473,6 +42543,15 @@ async function main() {
   }
 
   if (cname) {
+    const rss = createRss({
+      base: feedBase,
+      title: feedTitle,
+      description: params_description || homeMeta.description || plainDescription(homeBody, converter),
+      language: resolvePageLanguage(siteLanguage, homeMeta.lang, basename),
+      items: feedItems,
+    });
+    await fs.writeFile(path.join(process.cwd(), "feed.xml"), rss);
+    await fs.writeFile(path.join(process.cwd(), "rss.xml"), rss);
     await fs.writeFile(
       path.join(process.cwd(), "robots.txt"),
       `Sitemap: https://${cname}${basename}/sitemap.xml`,

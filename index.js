@@ -4,6 +4,7 @@ const path = require("path");
 const showdown = require("showdown");
 const core = require("@actions/core");
 const { createSitemap } = require("./sitemap");
+const { createRss } = require("./rss");
 const {
   renderWikiMenu,
   getPathMd5Id,
@@ -126,6 +127,8 @@ async function main() {
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
+  const feedBase = cname ? `https://${cname}${basename}` : "";
+  const feedTitle = homeMeta.title || params_title || appName;
   await fs.writeFile("./wiki.txt", wikiMd5);
   // Preserve the old data endpoint when it does not collide with a source
   // directory or the wiki nav. Pages themselves always use the injected data.
@@ -214,6 +217,7 @@ async function main() {
     <meta name="description" content="${escapeHtml(seoDescription)}">
     ${pageMeta.keywords || params_keywords ? `<meta name="keywords" content="${escapeHtml(pageMeta.keywords || params_keywords)}">` : ""}
     ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ""}
+    ${feedBase ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(feedTitle)}" href="${escapeHtml(encodeURI(`${feedBase}/feed.xml`))}">` : ""}
     ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
     ${dateMetadata}
     <style>
@@ -568,6 +572,7 @@ async function main() {
 
   const urls = [];
   const mdLinks = [];
+  const feedItems = [];
 
   for (const file of files) {
     const title = path.parse(file.path).name;
@@ -596,7 +601,18 @@ async function main() {
       pageContent,
     );
 
-    if (file.relPath !== homeFile) urls.push({ path: `/${file.nav}/${md5Id}/`, lastmod: timeMap[md5Id]?.modified });
+    if (file.relPath !== homeFile) {
+      const articlePath = `/${file.nav}/${md5Id}/`;
+      urls.push({ path: articlePath, lastmod: timeMap[md5Id]?.modified });
+      feedItems.push({
+        path: articlePath,
+        title: parseTitle(pageTitle),
+        description: file.meta.description || plainDescription(file.content, converter),
+        category: navTitles[file.nav] || file.nav,
+        published: timeMap[md5Id]?.published,
+        modified: timeMap[md5Id]?.modified,
+      });
+    }
     mdLinks.push({
       title: parseTitle(pageTitle),
       path: `/${file.nav}/${md5Id}.md`,
@@ -604,6 +620,15 @@ async function main() {
   }
 
   if (cname) {
+    const rss = createRss({
+      base: feedBase,
+      title: feedTitle,
+      description: params_description || homeMeta.description || plainDescription(homeBody, converter),
+      language: resolvePageLanguage(siteLanguage, homeMeta.lang, basename),
+      items: feedItems,
+    });
+    await fs.writeFile(path.join(process.cwd(), "feed.xml"), rss);
+    await fs.writeFile(path.join(process.cwd(), "rss.xml"), rss);
     await fs.writeFile(
       path.join(process.cwd(), "robots.txt"),
       `Sitemap: https://${cname}${basename}/sitemap.xml`,

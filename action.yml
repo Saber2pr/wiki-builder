@@ -19,7 +19,7 @@ inputs:
     description: 'HTML language (BCP 47, e.g. zh-CN or en); inferred from /zh or /en basename when omitted'
   cname:
     required: false
-    description: 'cname'
+    description: 'Site domain without scheme (e.g. saber2pr.top); enables canonical URLs, sitemap and RSS feeds'
   ignoreCnameFile:
     required: false
     description: 'ignore create CNAME'

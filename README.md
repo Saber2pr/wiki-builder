@@ -103,6 +103,29 @@ site home. Generated 404 pages receive `noindex,follow` and no canonical URL.
 The generated error page has no article ID or update timestamp, even when a
 real root article named `404.md` exists.
 
+### RSS subscriptions
+
+When `cname` is configured, every build automatically generates `feed.xml` and
+`rss.xml` (the same RSS 2.0 content). For `cname: saber2pr.top` and `basename: /zh`,
+readers can subscribe to `https://saber2pr.top/zh/feed.xml` or
+`https://saber2pr.top/zh/rss.xml`. Generated HTML advertises the canonical
+`feed.xml` URL with a `rel="alternate"` link. No wiki frontend update is needed.
+
+The feed includes the latest 50 articles across all nav groups, with titles,
+plain-text summaries, absolute article links and category labels (`navTitle`,
+falling back to `nav`). The homepage and generated 404 page are excluded;
+a real article named `404.md` remains included. Summaries use Markdown
+`description` when supplied, otherwise the same derived summary as HTML SEO.
+
+Items are ordered by their first Git commit date, falling back to the latest
+commit when publication is unknown; undated items follow in stable path order.
+`pubDate` is omitted when the first commit is unknown, and `lastBuildDate` comes
+from the selected articles' latest known dates. Use `fetch-depth: 0` for complete
+publication history. Missing dates are never replaced with the build time.
+Site title, description and language reuse existing site/home metadata.
+Without `cname`, feeds and their discovery links are omitted because RSS needs
+absolute site URLs. No additional Action inputs are required.
+
 Menus identify articles by complete source paths, so identically named files in
 different directories remain separate. Known `/blog/...` links are rewritten to
 the article's own nav path, including relative Markdown links, inline/list/reference
