@@ -112,10 +112,16 @@ readers can subscribe to `https://saber2pr.top/zh/feed.xml` or
 `feed.xml` URL with a `rel="alternate"` link. No wiki frontend update is needed.
 
 The feed includes the latest 50 articles across all nav groups, with titles,
-plain-text summaries, absolute article links and category labels (`navTitle`,
-falling back to `nav`). The homepage and generated 404 page are excluded;
-a real article named `404.md` remains included. Summaries use Markdown
-`description` when supplied, otherwise the same derived summary as HTML SEO.
+full HTML article bodies in each item's `description`, absolute article links
+and category labels (`navTitle`, falling back to `nav`). The homepage and generated 404 page are excluded;
+a real article named `404.md` remains included. RSS bodies render the complete
+Markdown content (including headings, lists, tables, code blocks and images)
+without the SEO summary's 160-character limit. Markdown `description` continues
+to control the webpage's SEO summary and does not replace RSS article content.
+Article links and image URLs are made absolute for feed readers. Scripts,
+embedded iframes, event handlers and unsafe URLs are removed; interactive widgets
+and website CSS/JavaScript are not included. The RSS item's HTML is XML-escaped
+once so readers can render it directly.
 
 Items are ordered by their first Git commit date, falling back to the latest
 commit when publication is unknown; undated items follow in stable path order.
@@ -125,6 +131,31 @@ publication history. Missing dates are never replaced with the build time.
 Site title, description and language reuse existing site/home metadata.
 Without `cname`, feeds and their discovery links are omitted because RSS needs
 absolute site URLs. No additional Action inputs are required.
+
+RSS item `link` URLs include `?from=rss`; the GUID and webpage canonical URL keep
+using the original article URL, so the source parameter does not change item
+identity. With the matching wiki frontend, opening an article with exactly
+`from=rss` starts fullwin reading mode (header, footer and directory hidden),
+including the static first paint. The fullwin button exits back to normal mode;
+home and generated 404 pages ignore this parameter.
+
+### Prerendered bottom links
+
+The existing `buttomlinksUri` setting also supplies the static footer. If it
+points to the site's own `links.json`, the builder first reads the current
+repository's root `links.json` (query cache keys are ignored). Other HTTP(S)
+endpoints are fetched once per build with a five-second timeout; fetch/JSON
+failures warn and leave an empty link set without failing the build.
+
+Category names and link labels are HTML-escaped, and unsafe URL schemes are
+removed. The static footer uses wiki's two-column categories, copyright and
+mobile layout. The same validated link snapshot and copyright year are injected
+as `window.__bottomLinks` and `window.__copyrightYear`; the matching wiki frontend
+uses them on its first render instead of fetching an initially empty footer.
+The mobile static directory is collapsed behind an accessible native toggle so
+it does not push the footer down by an extra screen before React takes over.
+Fullwin initialization and footer takeover require the corresponding wiki
+frontend update; older frontends retain their existing loading behavior.
 
 Menus identify articles by complete source paths, so identically named files in
 different directories remain separate. Known `/blog/...` links are rewritten to

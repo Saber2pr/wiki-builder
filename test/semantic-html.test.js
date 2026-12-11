@@ -89,7 +89,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, /scroll-padding-bottom: calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/);
   assert.match(readPage("english"), /aria-label="Toggle navigation"/);
   assert.match(article, /<main class="ssr-wiki-content">\s*<article aria-labelledby="ssr-page-title">/);
-  assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<nav aria-label="文章目录"/);
+  assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<input[^>]*>\s*<label[^>]*>[^<]*<\/label>\s*<nav aria-label="文章目录"/);
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
   assert.ok(article.includes(`window.__updateTime = "${Date.parse(modified) / 1000}"`));
   assert.match(article, /<meta property="article:published_time" content="2020-01-02T03:04:05\+08:00">/);
@@ -102,7 +102,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.equal(schema.inLanguage, "zh");
   const feed = fs.readFileSync(path.join(repo, "feed.xml"), "utf8");
   const feedItems = Array.from(feed.matchAll(/<item>[^]*?<\/item>/g), match => match[0]);
-  const itemFor = name => feedItems.find(item => item.includes(`<link>https://example.com/zh/posts/${getPathMd5Id(`/blog/docs/${name}.md`)}/</link>`));
+  const itemFor = name => feedItems.find(item => item.includes(`<link>https://example.com/zh/posts/${getPathMd5Id(`/blog/docs/${name}.md`)}/?from=rss</link>`));
   assert.match(itemFor("新标题"), /<pubDate>Wed, 01 Jan 2020 19:04:05 GMT<\/pubDate>/);
   assert.match(feed, /<lastBuildDate>Thu, 03 Mar 2022 21:06:07 GMT<\/lastBuildDate>/);
   const untrackedItem = itemFor("untracked");

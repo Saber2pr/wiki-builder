@@ -1,4 +1,37 @@
 const { escapeHtml } = require("./parseMdMeta");
+const sanitizeHtml = require("sanitize-html");
+
+const renderFeedHtml = (html, articleUrl) => sanitizeHtml(html, {
+  allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "del", "input", "video", "audio", "source"]),
+  allowedSchemesAppliedToAttributes: ["href", "src", "poster"],
+  allowedAttributes: {
+    "*": ["id"],
+    a: ["href", "name", "title"],
+    img: ["src", "alt", "title", "width", "height"],
+    code: ["class"],
+    input: ["type", "checked", "disabled"],
+    video: ["src", "poster", "controls", "width", "height"],
+    audio: ["src", "controls"],
+    source: ["src", "type"],
+    td: ["colspan", "rowspan"],
+    th: ["colspan", "rowspan", "scope"],
+  },
+  transformTags: {
+    "*": (tagName, attribs) => {
+      for (const name of ["href", "src", "poster"]) {
+        if (!attribs[name]) continue;
+        try { attribs[name] = new URL(attribs[name], articleUrl).href; }
+        catch { delete attribs[name]; }
+      }
+      if (tagName === "input") {
+        // Preserve Markdown task checkboxes, without introducing interactive forms.
+        attribs.type = "checkbox";
+        attribs.disabled = "disabled";
+      }
+      return { tagName, attribs };
+    },
+  },
+});
 
 // XML 1.0 excludes control characters and unpaired surrogates, even in CDATA.
 const xml = (value = "") => escapeHtml(String(value).replace(
@@ -31,11 +64,13 @@ const createRss = ({ base, title, description, language, items }) => {
 ${lastChange !== null ? `<lastBuildDate>${rssDate(lastChange)}</lastBuildDate>` : ""}
 ${articles.map(item => {
     const url = encodeURI(`${base}${item.path}`);
+    const readingUrl = new URL(url);
+    readingUrl.searchParams.set('from', 'rss');
     return `<item>
 <title>${xml(item.title)}</title>
-<link>${xml(url)}</link>
+<link>${xml(readingUrl.href)}</link>
 <guid isPermaLink="true">${xml(url)}</guid>
-<description>${xml(escapeHtml(item.description))}</description>
+<description>${xml(item.html === undefined ? escapeHtml(item.description) : renderFeedHtml(item.html, url))}</description>
 <category>${xml(item.category)}</category>
 ${item.publishedAt !== null ? `<pubDate>${rssDate(item.publishedAt)}</pubDate>` : ""}
 </item>`;
