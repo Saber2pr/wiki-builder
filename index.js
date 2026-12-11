@@ -5,6 +5,7 @@ const showdown = require("showdown");
 const core = require("@actions/core");
 const { createSitemap } = require("./sitemap");
 const { createRss } = require("./rss");
+const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = require("./bottom-links");
 const {
   renderWikiMenu,
   getPathMd5Id,
@@ -129,6 +130,13 @@ async function main() {
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
   const feedBase = cname ? `https://${cname}${basename}` : "";
   const feedTitle = homeMeta.title || params_title || appName;
+  const bottomLinks = await loadBottomLinks({
+    uri: buttomlinksUri,
+    base: `${cname ? `https://${cname}` : 'https://wiki-builder.invalid'}${basename}/`,
+    warn: message => core.warning(message),
+  });
+  const copyrightYear = new Date().getFullYear();
+  const bottomMarkup = renderBottomLinks(bottomLinks, copyrightName || 'saber2pr', copyrightYear);
   await fs.writeFile("./wiki.txt", wikiMd5);
   // Preserve the old data endpoint when it does not collide with a source
   // directory or the wiki nav. Pages themselves always use the injected data.
@@ -400,6 +408,7 @@ async function main() {
       }
 
       .ssr-content-title {
+        line-height: 1.5em;
         word-break: break-all;
         font-size: 3rem;
         margin-top: calc(3rem + 40px);
@@ -407,8 +416,12 @@ async function main() {
         margin-right: 1rem;
       }
 
+      .ssr-directory-toggle, .ssr-directory-label { display:none; }
       .ssr-wiki {
+        font-size: 14px;
+        line-height: 1.5em;
         margin: 0 4.5rem;
+        min-height: calc(100vh - 17rem);
         display: flex;
       }
 
@@ -428,6 +441,7 @@ async function main() {
       }
 
       .ssr-content-main {
+        line-height: 2em;
         margin: 1rem;
         padding: 1rem;
       }
@@ -452,6 +466,7 @@ async function main() {
         z-index:0;
       }
 
+      @media screen and (max-width: 790px) { .ssr-wiki { min-height:unset; } }
       @media screen and (max-width: 740px) {
         .ssr-wiki {
           flex-direction: column;
@@ -463,11 +478,14 @@ async function main() {
           width: 100%;
         }
 
-        .ssr-wiki-menu {
-          position: relative;
-          width: 100%;
-          right: 0;
-        }
+        .ssr-wiki-menu { position:fixed; width:0; height:0; top:auto; bottom:0; right:0; border:0; overflow:visible; z-index:1000; }
+        .ssr-wiki-menu > nav { display:none; }
+        .ssr-directory-label { display:block; position:fixed; bottom:44px; right:20px; padding:18px 12px; border-radius:50%; background:#20232a; color:#61dafb; cursor:pointer; z-index:1002; }
+        .ssr-directory-toggle { display:block; position:fixed; bottom:44px; right:20px; width:64px; height:58px; opacity:0; cursor:pointer; z-index:1003; }
+        .ssr-directory-toggle:focus-visible + label { outline:2px solid #61dafb; }
+        .ssr-directory-toggle:checked ~ nav { display:block; }
+        .ssr-wiki-menu nav { position:fixed; right:0; top:2rem; bottom:0; width:80vw; max-width:20rem; overflow:auto; background:#f7f7f7; border-left:1px solid #ececec; padding-bottom:7rem; box-sizing:border-box; }
+
 
         .ssr-content-title {
           font-size: 2rem;
@@ -479,12 +497,25 @@ async function main() {
         .ssr-content-main {
           margin: 0.5rem;
           padding: 0.5rem;
-          line-height: 1.5rem;
+          line-height: 2em;
           font-size: 14px;
         }
       }
+      ${bottomLinksStyle}
+      html.wiki-rss-reading .ssr-topheader,
+      html.wiki-rss-reading .ssr-wiki-menu,
+      html.wiki-rss-reading .ssr-footer { display:none; }
+      html.wiki-rss-reading .ssr-wiki-content { width:80%; margin:0 auto; }
+      html.wiki-rss-reading .ssr-content-title { margin-top:3rem; line-height:1.5em; }
+      @media screen and (max-width:740px) {
+        html.wiki-rss-reading .ssr-wiki-content { width:100%; }
+        html.wiki-rss-reading .ssr-content-title { margin-top:2rem; }
+      }
     </style>
     <script>
+    if (${isArticle} && typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'rss') {
+      document.documentElement.classList.add('wiki-rss-reading');
+    }
     window.__navlist = ${scriptJSON(navList)}
     window.__navFirst = JSON.parse(${scriptJSON(JSON.stringify(navFirst))})
     window.__navTitles = JSON.parse(${scriptJSON(JSON.stringify(navTitles))})
@@ -498,6 +529,8 @@ async function main() {
     window.__backgroundImage = ""
     window.__basename = ${scriptJSON(basename)}
     window.__buttomlinksUri = ${scriptJSON(buttomlinksUri)}
+    window.__bottomLinks = JSON.parse(${scriptJSON(JSON.stringify(bottomLinks))})
+    window.__copyrightYear = ${copyrightYear}
     window.__expandAllMenu = ${scriptJSON(expandAllMenu || "")}
     window.__adsSlotHtml = ${scriptJSON(encodeURIComponent(gaAdsSlotHtml))}
     window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
@@ -532,9 +565,11 @@ async function main() {
         </${isArticle ? "article" : "section"}>
       </main>
       <aside class="ssr-wiki-menu">
+        <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">
+        <label class="ssr-directory-label" for="ssr-directory-toggle">${isChinese ? "目录" : "Index"}</label>
         <nav aria-label="${isChinese ? "文章目录" : "Article navigation"}" style="margin: 3rem 0 10rem">${wikiMenu}</nav>
       </aside>
-    </div></div><div id="root"></div>`,
+    </div>${bottomMarkup}</div><div id="root"></div>`,
       );
 
     if (gaId) {

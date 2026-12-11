@@ -1,6 +1,88 @@
 /******/ (() => { // webpackBootstrap
 /******/ 	var __webpack_modules__ = ({
 
+/***/ 1502:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+const fs = __nccwpck_require__(3292);
+const path = __nccwpck_require__(1017);
+const { escapeHtml } = __nccwpck_require__(6235);
+
+const normalizeBottomLinks = (data, base) => {
+  const result = Object.create(null);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return result;
+  for (const [category, entries] of Object.entries(data)) {
+    if (!Array.isArray(entries)) continue;
+    const links = entries.flatMap(item => {
+      if (!item || typeof item.name !== 'string' || typeof item.href !== 'string') return [];
+      try {
+        const url = new URL(item.href, base);
+        return ['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol)
+          ? [{ name: item.name, href: url.origin === 'https://wiki-builder.invalid' ? `${url.pathname}${url.search}${url.hash}` : url.href }] : [];
+      } catch { return []; }
+    });
+    if (links.length) result[category] = links;
+  }
+  return result;
+};
+
+const loadBottomLinks = async ({ uri, base, cwd = process.cwd(), fetcher = fetch, warn = console.warn }) => {
+  if (!uri) return Object.create(null);
+  try {
+    const url = new URL(uri, base);
+    let data;
+    if (url.origin === new URL(base).origin && url.pathname === new URL('links.json', base).pathname) {
+      // The configured same-site endpoint is deployed from this repository.
+      // Read the source snapshot, instead of the previous deployment's links.
+      try { data = JSON.parse(await fs.readFile(path.join(cwd, 'links.json'), 'utf8')); }
+      catch (error) { if (error.code !== 'ENOENT') throw error; }
+    }
+    if (data === undefined) {
+      if (!['http:', 'https:'].includes(url.protocol)) throw new Error('links URI must use HTTP(S)');
+      const response = await fetcher(url.href, { signal: AbortSignal.timeout(5000) });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      data = await response.json();
+    }
+    return normalizeBottomLinks(data, base);
+  } catch (error) {
+    warn(`Unable to prerender bottom links: ${error.message}`);
+    return Object.create(null);
+  }
+};
+
+const renderBottomLinks = (data, copyrightName, year) => {
+  const categories = Object.keys(data);
+  return `<footer class="footer ssr-footer"><div class="sitebottom-links"><div class="sitebottom-links_content">
+<div class="sitebottom-links-head${categories.length ? '' : ' sitebottom-links-head-empty'}"><span>Copyright © ${year} ${escapeHtml(copyrightName)}</span></div>
+<div class="sitebottom-block"><div class="container">${categories.map(category => `<div class="column"><div class="sitebottom-block-title">${escapeHtml(category)}</div><ul class="sitebottom-block-list">${data[category].map(item => `<li class="sitebottom-block-list-item"><a referrerpolicy="no-referrer" rel="noopener noreferrer" href="${escapeHtml(item.href)}" target="_blank" class="sitebottom-block-list-item-link">${escapeHtml(item.name)}</a></li>`).join('')}</ul></div>`).join('')}</div></div>
+</div></div></footer>`;
+};
+
+// Keep these rules aligned with wiki's bottom-links/style.less and app.less footer.
+const bottomLinksStyle = `
+.ssr-footer { background:#20232a; color:#999; line-height:1.5rem; padding:7rem 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif; }
+.ssr-footer .sitebottom-links { width:70%; }
+.ssr-footer .sitebottom-links-head { width:calc(100% / 3); color:#999; order:1; text-align:center; padding-right:48px; }
+.ssr-footer .sitebottom-links-head-empty { width:100%; }
+.ssr-footer .sitebottom-block { flex-grow:1; order:2; }
+.ssr-footer .sitebottom-block-title { color:#999; font-size:14px; font-weight:700; text-align:start; letter-spacing:0.08em; }
+.ssr-footer .sitebottom-block-list-item-link { color:#fff; line-height:2; text-decoration:none; font-size:16px; }
+.ssr-footer .sitebottom-links_content { padding-right:20px; padding-left:48px; display:flex; margin-left:auto; margin-right:auto; }
+.ssr-footer .container { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.ssr-footer ul { list-style-type:none; padding:0; margin-top:8px; }
+.ssr-footer a:hover { color:#61dafb; }
+@media screen and (max-width:740px) {
+ .ssr-footer .sitebottom-links_content { flex-direction:column; padding:0 40px; }
+ .ssr-footer .sitebottom-links-head { width:100%; padding-right:0; order:2; text-align:center; margin-top:72px; }
+ .ssr-footer .sitebottom-block { order:1; }
+ .ssr-footer .sitebottom-links { width:100%; }
+}
+`;
+module.exports = { loadBottomLinks, normalizeBottomLinks, renderBottomLinks, bottomLinksStyle };
+
+
+/***/ }),
+
 /***/ 6610:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
@@ -50469,9 +50551,11 @@ const createRss = ({ base, title, description, language, items }) => {
 ${lastChange !== null ? `<lastBuildDate>${rssDate(lastChange)}</lastBuildDate>` : ""}
 ${articles.map(item => {
     const url = encodeURI(`${base}${item.path}`);
+    const readingUrl = new URL(url);
+    readingUrl.searchParams.set('from', 'rss');
     return `<item>
 <title>${xml(item.title)}</title>
-<link>${xml(url)}</link>
+<link>${xml(readingUrl.href)}</link>
 <guid isPermaLink="true">${xml(url)}</guid>
 <description>${xml(item.html === undefined ? escapeHtml(item.description) : renderFeedHtml(item.html, url))}</description>
 <category>${xml(item.category)}</category>
@@ -60624,6 +60708,7 @@ const showdown = __nccwpck_require__(1872);
 const core = __nccwpck_require__(2186);
 const { createSitemap } = __nccwpck_require__(6831);
 const { createRss } = __nccwpck_require__(181);
+const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = __nccwpck_require__(1502);
 const {
   renderWikiMenu,
   getPathMd5Id,
@@ -60748,6 +60833,13 @@ async function main() {
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
   const feedBase = cname ? `https://${cname}${basename}` : "";
   const feedTitle = homeMeta.title || params_title || appName;
+  const bottomLinks = await loadBottomLinks({
+    uri: buttomlinksUri,
+    base: `${cname ? `https://${cname}` : 'https://wiki-builder.invalid'}${basename}/`,
+    warn: message => core.warning(message),
+  });
+  const copyrightYear = new Date().getFullYear();
+  const bottomMarkup = renderBottomLinks(bottomLinks, copyrightName || 'saber2pr', copyrightYear);
   await fs.writeFile("./wiki.txt", wikiMd5);
   // Preserve the old data endpoint when it does not collide with a source
   // directory or the wiki nav. Pages themselves always use the injected data.
@@ -61019,6 +61111,7 @@ async function main() {
       }
 
       .ssr-content-title {
+        line-height: 1.5em;
         word-break: break-all;
         font-size: 3rem;
         margin-top: calc(3rem + 40px);
@@ -61026,8 +61119,12 @@ async function main() {
         margin-right: 1rem;
       }
 
+      .ssr-directory-toggle, .ssr-directory-label { display:none; }
       .ssr-wiki {
+        font-size: 14px;
+        line-height: 1.5em;
         margin: 0 4.5rem;
+        min-height: calc(100vh - 17rem);
         display: flex;
       }
 
@@ -61047,6 +61144,7 @@ async function main() {
       }
 
       .ssr-content-main {
+        line-height: 2em;
         margin: 1rem;
         padding: 1rem;
       }
@@ -61071,6 +61169,7 @@ async function main() {
         z-index:0;
       }
 
+      @media screen and (max-width: 790px) { .ssr-wiki { min-height:unset; } }
       @media screen and (max-width: 740px) {
         .ssr-wiki {
           flex-direction: column;
@@ -61082,11 +61181,14 @@ async function main() {
           width: 100%;
         }
 
-        .ssr-wiki-menu {
-          position: relative;
-          width: 100%;
-          right: 0;
-        }
+        .ssr-wiki-menu { position:fixed; width:0; height:0; top:auto; bottom:0; right:0; border:0; overflow:visible; z-index:1000; }
+        .ssr-wiki-menu > nav { display:none; }
+        .ssr-directory-label { display:block; position:fixed; bottom:44px; right:20px; padding:18px 12px; border-radius:50%; background:#20232a; color:#61dafb; cursor:pointer; z-index:1002; }
+        .ssr-directory-toggle { display:block; position:fixed; bottom:44px; right:20px; width:64px; height:58px; opacity:0; cursor:pointer; z-index:1003; }
+        .ssr-directory-toggle:focus-visible + label { outline:2px solid #61dafb; }
+        .ssr-directory-toggle:checked ~ nav { display:block; }
+        .ssr-wiki-menu nav { position:fixed; right:0; top:2rem; bottom:0; width:80vw; max-width:20rem; overflow:auto; background:#f7f7f7; border-left:1px solid #ececec; padding-bottom:7rem; box-sizing:border-box; }
+
 
         .ssr-content-title {
           font-size: 2rem;
@@ -61098,12 +61200,25 @@ async function main() {
         .ssr-content-main {
           margin: 0.5rem;
           padding: 0.5rem;
-          line-height: 1.5rem;
+          line-height: 2em;
           font-size: 14px;
         }
       }
+      ${bottomLinksStyle}
+      html.wiki-rss-reading .ssr-topheader,
+      html.wiki-rss-reading .ssr-wiki-menu,
+      html.wiki-rss-reading .ssr-footer { display:none; }
+      html.wiki-rss-reading .ssr-wiki-content { width:80%; margin:0 auto; }
+      html.wiki-rss-reading .ssr-content-title { margin-top:3rem; line-height:1.5em; }
+      @media screen and (max-width:740px) {
+        html.wiki-rss-reading .ssr-wiki-content { width:100%; }
+        html.wiki-rss-reading .ssr-content-title { margin-top:2rem; }
+      }
     </style>
     <script>
+    if (${isArticle} && typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'rss') {
+      document.documentElement.classList.add('wiki-rss-reading');
+    }
     window.__navlist = ${scriptJSON(navList)}
     window.__navFirst = JSON.parse(${scriptJSON(JSON.stringify(navFirst))})
     window.__navTitles = JSON.parse(${scriptJSON(JSON.stringify(navTitles))})
@@ -61117,6 +61232,8 @@ async function main() {
     window.__backgroundImage = ""
     window.__basename = ${scriptJSON(basename)}
     window.__buttomlinksUri = ${scriptJSON(buttomlinksUri)}
+    window.__bottomLinks = JSON.parse(${scriptJSON(JSON.stringify(bottomLinks))})
+    window.__copyrightYear = ${copyrightYear}
     window.__expandAllMenu = ${scriptJSON(expandAllMenu || "")}
     window.__adsSlotHtml = ${scriptJSON(encodeURIComponent(gaAdsSlotHtml))}
     window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
@@ -61151,9 +61268,11 @@ async function main() {
         </${isArticle ? "article" : "section"}>
       </main>
       <aside class="ssr-wiki-menu">
+        <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">
+        <label class="ssr-directory-label" for="ssr-directory-toggle">${isChinese ? "目录" : "Index"}</label>
         <nav aria-label="${isChinese ? "文章目录" : "Article navigation"}" style="margin: 3rem 0 10rem">${wikiMenu}</nav>
       </aside>
-    </div></div><div id="root"></div>`,
+    </div>${bottomMarkup}</div><div id="root"></div>`,
       );
 
     if (gaId) {

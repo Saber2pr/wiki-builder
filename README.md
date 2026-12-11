@@ -132,6 +132,31 @@ Site title, description and language reuse existing site/home metadata.
 Without `cname`, feeds and their discovery links are omitted because RSS needs
 absolute site URLs. No additional Action inputs are required.
 
+RSS item `link` URLs include `?from=rss`; the GUID and webpage canonical URL keep
+using the original article URL, so the source parameter does not change item
+identity. With the matching wiki frontend, opening an article with exactly
+`from=rss` starts fullwin reading mode (header, footer and directory hidden),
+including the static first paint. The fullwin button exits back to normal mode;
+home and generated 404 pages ignore this parameter.
+
+### Prerendered bottom links
+
+The existing `buttomlinksUri` setting also supplies the static footer. If it
+points to the site's own `links.json`, the builder first reads the current
+repository's root `links.json` (query cache keys are ignored). Other HTTP(S)
+endpoints are fetched once per build with a five-second timeout; fetch/JSON
+failures warn and leave an empty link set without failing the build.
+
+Category names and link labels are HTML-escaped, and unsafe URL schemes are
+removed. The static footer uses wiki's two-column categories, copyright and
+mobile layout. The same validated link snapshot and copyright year are injected
+as `window.__bottomLinks` and `window.__copyrightYear`; the matching wiki frontend
+uses them on its first render instead of fetching an initially empty footer.
+The mobile static directory is collapsed behind an accessible native toggle so
+it does not push the footer down by an extra screen before React takes over.
+Fullwin initialization and footer takeover require the corresponding wiki
+frontend update; older frontends retain their existing loading behavior.
+
 Menus identify articles by complete source paths, so identically named files in
 different directories remain separate. Known `/blog/...` links are rewritten to
 the article's own nav path, including relative Markdown links, inline/list/reference

@@ -64,9 +64,11 @@ const createRss = ({ base, title, description, language, items }) => {
 ${lastChange !== null ? `<lastBuildDate>${rssDate(lastChange)}</lastBuildDate>` : ""}
 ${articles.map(item => {
     const url = encodeURI(`${base}${item.path}`);
+    const readingUrl = new URL(url);
+    readingUrl.searchParams.set('from', 'rss');
     return `<item>
 <title>${xml(item.title)}</title>
-<link>${xml(url)}</link>
+<link>${xml(readingUrl.href)}</link>
 <guid isPermaLink="true">${xml(url)}</guid>
 <description>${xml(item.html === undefined ? escapeHtml(item.description) : renderFeedHtml(item.html, url))}</description>
 <category>${xml(item.category)}</category>

@@ -22,7 +22,7 @@ test("RSS escapes XML, keeps Unicode and safely encodes plain summaries as HTML"
   assert.match(feed, /<category>生活 &amp; 娱乐<\/category>/);
   assert.match(feed, /<description>&amp;lt;img src=x onerror=alert\(1\)&amp;gt; &amp;amp; \]\]&amp;gt; 示例<\/description>/);
   assert.doesNotMatch(feed, /\u0000|\ud800|<img/);
-  assert.match(feed, /<link>https:\/\/example.com\/zh\/%E6%B5%8B%E8%AF%95\/123\/<\/link>/);
+  assert.match(feed, /<link>https:\/\/example.com\/zh\/%E6%B5%8B%E8%AF%95\/123\/\?from=rss<\/link>/);
   assert.match(feed, /<pubDate>Wed, 01 Jan 2020 19:04:05 GMT<\/pubDate>/);
   assert.match(feed, /<lastBuildDate>Thu, 03 Mar 2022 21:06:07 GMT<\/lastBuildDate>/);
   assert.match(feed, /<atom:link href="https:\/\/example.com\/zh\/feed.xml" rel="self"/);
@@ -126,7 +126,7 @@ test("builder uses the complete Markdown body in RSS, with absolute article and 
   assert.equal(feed, fs.readFileSync(path.join(root, "rss.xml"), "utf8"));
   const id = getPathMd5Id("/blog/docs/post.md");
   const item = Array.from(feed.matchAll(/<item>[^]*?<\/item>/g), m => m[0])
-    .find(value => value.includes(`<link>https://example.com/zh/essays/${id}/</link>`));
+    .find(value => value.includes(`<link>https://example.com/zh/essays/${id}/?from=rss</link>`));
   const html = descriptionHtml(item);
   assert.ok(html.includes(tail));
   assert.ok(html.length > 1000);
