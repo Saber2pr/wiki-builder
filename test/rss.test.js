@@ -85,3 +85,62 @@ test("builder generates both feed names, excludes home/instructions and advertis
   assert.equal(fs.existsSync(path.join(noDomain, "rss.xml")), false);
   assert.doesNotMatch(fs.readFileSync(path.join(noDomain, "index.html"), "utf8"), /application\/rss\+xml/);
 });
+
+const descriptionHtml = item => item.match(/<description>([^]*?)<\/description>/)[1]
+  .replace(/&(lt|gt|quot|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', amp: '&' })[name]);
+
+test("RSS full HTML preserves formatting while removing executable markup and resolving URLs", () => {
+  const feed = create([{
+    path: "/posts/123/", title: "Full article",
+    html: '<h2 id="section">正文</h2><p><strong>加粗</strong> &amp; 字符</p>'
+      + '<script>alert(1)</script><style>body{display:none}</style><iframe src="https://evil.example"></iframe>'
+      + '<img src="/zh/image.png" onerror="alert(1)"><a href="javascript:alert(1)" onclick="bad()">bad</a>'
+      + '<video poster="javascript:alert(1)" controls></video>'
+      + '<a href="#section">标题</a><a href="//cdn.example/a?x=1&amp;y=2">外链</a>'
+      + '<pre><code>&lt;img src="example"&gt;</code></pre>',
+  }]);
+  const html = descriptionHtml(feed.match(/<item>[^]*?<\/item>/)[0]);
+  assert.match(html, /<h2 id="section">正文<\/h2>/);
+  assert.match(html, /<strong>加粗<\/strong>/);
+  assert.match(html, /src="https:\/\/example.com\/zh\/image.png"/);
+  assert.match(html, /href="https:\/\/example.com\/zh\/posts\/123\/#section"/);
+  assert.match(html, /href="https:\/\/cdn.example\/a\?x=1&amp;y=2"/);
+  assert.match(html, /<code>&lt;img src="example"&gt;<\/code>/);
+  assert.doesNotMatch(html, /<script|<style|<iframe|onerror|onclick|javascript:|display:none/);
+  assert.doesNotMatch(feed, /<h2|<img|<script/); // HTML is XML-escaped once in the feed.
+});
+
+test("builder uses the complete Markdown body in RSS, with absolute article and asset URLs", t => {
+  const tail = "这是文章末尾，不应被截断。";
+  const body = '## 文章标题\n\n' + '很长的中文段落。'.repeat(80) + '\n\n'
+    + '**重点** [其他文章](../other.md) [章节](#section)\n\n'
+    + '![图片](../images/pic.png)\n\n<img src="../images/pic.png" alt="原生图片">\n\n'
+    + '> 引用内容\n\n- [x] 任务完成\n\n'
+    + '| A | B |\n| --- | --- |\n| 1 | 2 |\n\n'
+    + '```js\nconst example = "<img src=demo>";\n```\n\n' + tail;
+  const root = buildSite(t, {
+    "Home.md": "首页", "docs/post.md": "---\nnav: essays\ndescription: SEO短摘要\n---\n" + body,
+    "other.md": "---\nnav: life\n---\n其他文章", "images/pic.png": "image fixture",
+  }, { cname: "example.com", basename: "/zh", home: "Home.md" });
+  const feed = fs.readFileSync(path.join(root, "feed.xml"), "utf8");
+  assert.equal(feed, fs.readFileSync(path.join(root, "rss.xml"), "utf8"));
+  const id = getPathMd5Id("/blog/docs/post.md");
+  const item = Array.from(feed.matchAll(/<item>[^]*?<\/item>/g), m => m[0])
+    .find(value => value.includes(`<link>https://example.com/zh/essays/${id}/</link>`));
+  const html = descriptionHtml(item);
+  assert.ok(html.includes(tail));
+  assert.ok(html.length > 1000);
+  assert.doesNotMatch(html, /SEO短摘要/);
+  assert.match(html, /<h2 id="文章标题">文章标题<\/h2>/);
+  assert.match(html, /<strong>重点<\/strong>/);
+  assert.ok(html.includes(`href="https://example.com/zh/life/${getPathMd5Id('/blog/other.md')}/"`));
+  assert.ok(html.includes(`href="https://example.com/zh/essays/${id}/#section"`));
+  assert.equal((html.match(/src="https:\/\/example.com\/zh\/images\/pic.png"/g) || []).length, 2);
+  assert.match(html, /<blockquote>/);
+  assert.match(html, /<table>/);
+  assert.match(html, /<input[^>]*checked/);
+  assert.match(html, /<input[^>]*disabled/);
+  assert.match(html, /<pre><code class="js language-js">/);
+  const page = fs.readFileSync(path.join(root, `essays/${id}/index.html`), "utf8");
+  assert.match(page, /<meta name="description" content="SEO短摘要">/);
+});

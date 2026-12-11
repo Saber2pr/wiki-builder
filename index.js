@@ -607,7 +607,7 @@ async function main() {
       feedItems.push({
         path: articlePath,
         title: parseTitle(pageTitle),
-        description: file.meta.description || plainDescription(file.content, converter),
+        html: renderMarkdown(pageContent, converter).html,
         category: navTitles[file.nav] || file.nav,
         published: timeMap[md5Id]?.published,
         modified: timeMap[md5Id]?.modified,

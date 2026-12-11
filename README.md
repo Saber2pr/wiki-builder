@@ -112,10 +112,16 @@ readers can subscribe to `https://saber2pr.top/zh/feed.xml` or
 `feed.xml` URL with a `rel="alternate"` link. No wiki frontend update is needed.
 
 The feed includes the latest 50 articles across all nav groups, with titles,
-plain-text summaries, absolute article links and category labels (`navTitle`,
-falling back to `nav`). The homepage and generated 404 page are excluded;
-a real article named `404.md` remains included. Summaries use Markdown
-`description` when supplied, otherwise the same derived summary as HTML SEO.
+full HTML article bodies in each item's `description`, absolute article links
+and category labels (`navTitle`, falling back to `nav`). The homepage and generated 404 page are excluded;
+a real article named `404.md` remains included. RSS bodies render the complete
+Markdown content (including headings, lists, tables, code blocks and images)
+without the SEO summary's 160-character limit. Markdown `description` continues
+to control the webpage's SEO summary and does not replace RSS article content.
+Article links and image URLs are made absolute for feed readers. Scripts,
+embedded iframes, event handlers and unsafe URLs are removed; interactive widgets
+and website CSS/JavaScript are not included. The RSS item's HTML is XML-escaped
+once so readers can render it directly.
 
 Items are ordered by their first Git commit date, falling back to the latest
 commit when publication is unknown; undated items follow in stable path order.
