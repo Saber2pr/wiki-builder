@@ -100,6 +100,14 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.equal(schema.datePublished, published);
   assert.equal(schema.dateModified, modified);
   assert.equal(schema.inLanguage, "zh");
+  const feed = fs.readFileSync(path.join(repo, "feed.xml"), "utf8");
+  const feedItems = Array.from(feed.matchAll(/<item>[^]*?<\/item>/g), match => match[0]);
+  const itemFor = name => feedItems.find(item => item.includes(`<link>https://example.com/zh/posts/${getPathMd5Id(`/blog/docs/${name}.md`)}/</link>`));
+  assert.match(itemFor("新标题"), /<pubDate>Wed, 01 Jan 2020 19:04:05 GMT<\/pubDate>/);
+  assert.match(feed, /<lastBuildDate>Thu, 03 Mar 2022 21:06:07 GMT<\/lastBuildDate>/);
+  const untrackedItem = itemFor("untracked");
+  assert.ok(untrackedItem);
+  assert.doesNotMatch(untrackedItem, /pubDate/);
   assert.match(readPage("english"), /lang="en-GB"/);
   assert.match(readPage("english"), /window\.__title = "API"/);
   assert.doesNotMatch(readPage("untracked"), /article:published_time|datetime=|application\/ld\+json/);
