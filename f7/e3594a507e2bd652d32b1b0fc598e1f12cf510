@@ -1,0 +1,46 @@
+bottom-links.js
+  s_1cae13d6ddc4e7::t_58a8ff0af70a4d 70
+  s_1cae13d6ddc4e7::t_86a84639c229f3 1-14,16-69,71-75
+  s_1cae13d6ddc4e7::t_6c1d2e423b7649 15
+rss.js
+  s_1cae13d6ddc4e7::t_86a84639c229f3 67-68,71
+index.js
+  s_1cae13d6ddc4e7::t_13105d44ff7b01 424,516
+  s_1cae13d6ddc4e7::t_6c1d2e423b7649 135
+  s_1cae13d6ddc4e7::t_3a9afa786e9d90 532
+  s_1cae13d6ddc4e7::t_86a84639c229f3 8,133-134,136-139,504-513,517-518,533,572
+  s_1cae13d6ddc4e7::t_58a8ff0af70a4d 411,421-422,444,469,481-482,488,500
+  s_1cae13d6ddc4e7::t_cd79ce0a984fe0 419,483-487,568-569
+test/rss.test.js
+  s_1cae13d6ddc4e7::t_13105d44ff7b01 25,129
+README.md
+  s_1cae13d6ddc4e7::t_6c1d2e423b7649 135-159
+test/semantic-html.test.js
+  s_1cae13d6ddc4e7::t_13105d44ff7b01 105
+  s_1cae13d6ddc4e7::t_cd79ce0a984fe0 92
+test/bottom-links.test.js
+  s_1cae13d6ddc4e7::t_3a9afa786e9d90 50
+  s_1cae13d6ddc4e7::t_1ddef009c17a82 1-6,8-49,51-59,66
+  s_1cae13d6ddc4e7::t_6c1d2e423b7649 7,60-65
+dist/index.js
+  s_1cae13d6ddc4e7::t_6c1d2e423b7649 21,60838
+  s_1cae13d6ddc4e7::t_58a8ff0af70a4d 76,61114,61124-61125,61147,61172,61184-61185,61191,61203
+  s_1cae13d6ddc4e7::t_cd79ce0a984fe0 61122,61186-61190,61271-61272
+  s_1cae13d6ddc4e7::t_3a9afa786e9d90 4-20,22-75,77-85,50554-50555,50558,60711,60836-60837,60839-60842,61127,61207-61216,61219-61221,61235-61236,61275
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f7e3594a507e2bd652d32b1b0fc598e1f12cf510",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
