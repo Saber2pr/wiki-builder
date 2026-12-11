@@ -1,0 +1,14 @@
+package.json
+  h_eabc34dcaf7833 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b1c1c9f72fed2050709c3a7094d392240fed3cc2",
+  "prompts": {},
+  "humans": {
+    "h_eabc34dcaf7833": {
+      "author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
