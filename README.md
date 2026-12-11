@@ -209,3 +209,17 @@ and hosting/type-check limitations.
     keywords: blog,js,html,css
     description: this is my blog
 ```
+
+### Packaging the GitHub Action
+
+Run `yarn package` before committing Action changes. This installs dependencies
+from the lockfile, builds `dist/index.js` and runs `yarn test:dist`. The bundle test
+copies only `dist/` into a temporary directory and executes a fixture build while
+rejecting dependency resolution outside that directory (Node built-ins remain
+available). It checks HTML, full RSS content and the static footer; Git and
+release downloads are mocked, so this test does not deploy.
+
+Do not use a successful bare `ncc build` as the release check: unresolved
+dependencies can be left as external runtime requires. A JavaScript GitHub
+Action must ship its runtime dependencies in dist; the caller's workflow does
+not need to install `sanitize-html` or other Action internals.

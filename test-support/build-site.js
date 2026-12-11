@@ -30,6 +30,20 @@ module.exports = (t, files, inputs = {}) => {
       if (command.startsWith('tar ') && !process.env.WIKI_TEMPLATE_TAR) return Buffer.from('');
       return exec(command, options);
     };
+    if (process.env.WIKI_BUNDLE_ROOT) {
+      const Module = require('node:module');
+      const path = require('node:path');
+      const resolve = Module._resolveFilename;
+      Module._resolveFilename = function(request, ...args) {
+        if (Module.isBuiltin(request)) return resolve.call(this, request, ...args);
+        const resolved = resolve.call(this, request, ...args);
+        const relative = path.relative(fs.realpathSync(process.env.WIKI_BUNDLE_ROOT), resolved);
+        if (relative.startsWith('..') || path.isAbsolute(relative)) {
+          throw new Error('Action bundle requires an external file: ' + request);
+        }
+        return resolved;
+      };
+    }
     require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
   `], {
     cwd: root, encoding: "utf8",
