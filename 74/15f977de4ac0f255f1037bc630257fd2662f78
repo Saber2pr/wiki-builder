@@ -1,0 +1,33 @@
+index.js
+  s_1cae13d6ddc4e7::t_2b1760aca217ff 7,130-131,220,575,604-615,623-631
+action.yml
+  s_1cae13d6ddc4e7::t_63b482bc3db336 22
+rss.js
+  s_1cae13d6ddc4e7::t_2b1760aca217ff 1-47
+README.md
+  s_1cae13d6ddc4e7::t_63b482bc3db336 106-128
+dist/index.js
+  s_1cae13d6ddc4e7::t_2da98e07aa1881 38895-38946,41930,42053-42054,42143,42498,42527-42538,42546-42554
+  s_1cae13d6ddc4e7::t_7e899e6cfddb8e 38893-38894
+test/semantic-html.test.js
+  s_1cae13d6ddc4e7::t_63b482bc3db336 103,107,110
+  s_1cae13d6ddc4e7::t_2da98e07aa1881 104-106,108-109
+test/rss.test.js
+  s_1cae13d6ddc4e7::t_4a0b0c1670cda2 1-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7415f977de4ac0f255f1037bc630257fd2662f78",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
