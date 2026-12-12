@@ -25,8 +25,17 @@ const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");
 const normalizeTextForLlms = (value = "") =>
   String(value).replace(/\s+/g, " ").trim();
-const buildNavList = (navSet) =>
-  [...navSet].filter((item) => item && item !== "posts").sort();
+const buildNavList = (navSet, navOrders = {}) => {
+  const getOrder = (nav) => Number.isFinite(navOrders[nav]) ? navOrders[nav] : Infinity;
+  return [...navSet]
+    .filter((item) => item && item !== "posts")
+    .sort((a, b) => {
+      const orderA = getOrder(a);
+      const orderB = getOrder(b);
+      if (orderA !== orderB) return orderA < orderB ? -1 : 1;
+      return a < b ? -1 : a > b ? 1 : 0;
+    });
+};
 
 async function main() {
   const basename = normalizeBasename(core.getInput("basename"));
@@ -103,6 +112,7 @@ async function main() {
   const navByPath = Object.create(null);
   const navFirst = Object.create(null);
   const navTitles = Object.create(null);
+  const navOrders = Object.create(null);
 
   for (const file of files) {
     const relPath = file.relPath;
@@ -119,12 +129,17 @@ async function main() {
       if (meta.navtitle && !Object.hasOwn(navTitles, file.nav)) {
         navTitles[file.nav] = meta.navtitle;
       }
+      const order = Number(meta.order);
+      if (meta.order && Number.isFinite(order) &&
+          (!Number.isFinite(navOrders[file.nav]) || order < navOrders[file.nav])) {
+        navOrders[file.nav] = order;
+      }
     }
     navByPath[relPath] = file.nav;
     navByPath[relPath.replace(/\.md$/, "")] = file.nav;
   }
 
-  const navList = buildNavList(navSet);
+  const navList = buildNavList(navSet, navOrders);
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);

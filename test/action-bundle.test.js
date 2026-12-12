@@ -27,6 +27,8 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   const root = buildSite(t, {
     'Home.md': '首页',
     'article.md': '## 正文\n\n' + '完整内容'.repeat(100) + '\n\n' + marker + '\n\n<script>unsafe()</script>',
+    'second/article.md': '---\nnav: second\nnavTitle: Second\norder: 2\n---\n第二组',
+    'unordered/article.md': '---\nnav: unordered\nnavTitle: Unordered\n---\n未排序分组',
     'links.json': JSON.stringify({ 订阅: [{ name: 'RSS', href: '/zh/feed.xml' }] }),
   }, { cname: 'example.com', basename: '/zh', home: 'Home.md', buttomlinksUri: 'https://example.com/zh/links.json' });
   const feed = fs.readFileSync(path.join(root, 'feed.xml'), 'utf8');
@@ -38,4 +40,5 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /<footer class="footer ssr-footer">/);
   assert.match(html, /href="https:\/\/example.com\/zh\/feed.xml"/);
+  assert.ok(html.indexOf('>Second</a>') < html.indexOf('>Unordered</a>'));
 });

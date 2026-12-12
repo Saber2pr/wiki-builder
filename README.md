@@ -46,6 +46,7 @@ Add front matter at the start of a Markdown file:
 ---
 nav: tutorials
 navTitle: 教程
+order: 10
 ---
 ```
 
@@ -53,6 +54,10 @@ navTitle: 教程
 `navTitle` sets its menu label; when omitted or empty, the label falls back to `nav`.
 Files with the same `nav` share one menu item. The first nonempty `navTitle` found
 for that group is used across the site, so keep titles consistent within a group.
+`order` controls top-level navigation-tab order: lower finite numbers appear first,
+groups without `order` follow in alphabetical order, and equal values fall back to
+alphabetical nav-key order. If several files in one group set `order`, the lowest
+finite value wins. The home `posts` entry always remains first and ignores `order`.
 Without `nav`, files keep the default `posts` behavior.
 Numeric groups such as `nav: 2026` are supported with the updated wiki template.
 
