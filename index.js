@@ -427,7 +427,7 @@ async function main() {
       .ssr-content-title {
         line-height: 1.5em;
         word-break: break-all;
-        font-size: 3rem;
+        font-size: 2.5rem;
         margin-top: calc(3rem + 40px);
         margin-left: 1rem;
         margin-right: 1rem;
@@ -458,9 +458,23 @@ async function main() {
       }
 
       .ssr-content-main {
-        line-height: 2em;
+        max-width: 760px;
+        font-size: 18px;
+        line-height: 1.8;
         margin: 1rem;
         padding: 1rem;
+      }
+
+      .ssr-content-main > p {
+        margin: 0 0 1em;
+      }
+
+      .ssr-content-main > p:first-child {
+        margin-top: 0;
+      }
+
+      .ssr-content-main > p:last-child {
+        margin-bottom: 0;
       }
 
       .ssr-content-dates {
@@ -505,17 +519,18 @@ async function main() {
 
 
         .ssr-content-title {
-          font-size: 2rem;
+          font-size: 1.875rem;
           margin-top: 4rem;
           margin-left: 0.5rem;
           margin-right: 0.5rem;
         }
 
         .ssr-content-main {
+          max-width: none;
           margin: 0.5rem;
           padding: 0.5rem;
-          line-height: 2em;
-          font-size: 14px;
+          line-height: 1.85;
+          font-size: 17px;
         }
       }
       ${bottomLinksStyle}
