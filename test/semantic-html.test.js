@@ -94,11 +94,12 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(header, /class="ssr-nav-panel">[^]*?href="\/zh\/"/);
   assert.match(article, /@media screen and \(max-width: 790px\)/);
   assert.match(article, /scroll-padding-bottom: calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-  assert.match(article, /\.ssr-content-main\s*\{[^}]*max-width: 760px;[^}]*font-size: 18px;[^}]*line-height: 1\.8;[^}]*margin: 1rem auto;/s);
+  assert.match(article, /\.ssr-reading-column\s*\{[^}]*max-width: 1120px;[^}]*margin: 0 auto;[^}]*padding: 0 1rem;/s);
+  assert.match(article, /\.ssr-content-main\s*\{[^}]*max-width: none;[^}]*font-size: 18px;[^}]*line-height: 1\.8;[^}]*margin: 1rem 0;[^}]*padding: 0;/s);
   assert.match(article, /\.ssr-content-main > p\s*\{[^}]*margin: 0 0 1em;/s);
   assert.match(article, /@media screen and \(max-width: 740px\)[\s\S]*?\.ssr-content-main\s*\{[^}]*max-width: none;[^}]*line-height: 1\.85;[^}]*font-size: 17px;/);
   assert.match(readPage("english"), /aria-label="Toggle navigation"/);
-  assert.match(article, /<main class="ssr-wiki-content">\s*<article aria-labelledby="ssr-page-title">/);
+  assert.match(article, /<main class="ssr-wiki-content">\s*<article class="ssr-reading-column" aria-labelledby="ssr-page-title">/);
   assert.ok(
     article.indexOf('id="ssr-page-title"') <
     article.indexOf('<div class="ssr-content-main">') &&

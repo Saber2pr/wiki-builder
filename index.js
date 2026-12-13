@@ -429,10 +429,17 @@ async function main() {
         word-break: break-all;
         font-size: 2.5rem;
         margin-top: calc(3rem + 40px);
-        margin-left: 1rem;
-        margin-right: 1rem;
+        margin-left: 0;
+        margin-right: 0;
       }
 
+      .ssr-reading-column {
+        box-sizing: border-box;
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 1rem;
+      }
       .ssr-directory-toggle, .ssr-directory-label { display:none; }
       .ssr-wiki {
         font-size: 14px;
@@ -458,11 +465,11 @@ async function main() {
       }
 
       .ssr-content-main {
-        max-width: 760px;
+        max-width: none;
         font-size: 18px;
         line-height: 1.8;
-        margin: 1rem auto;
-        padding: 1rem;
+        margin: 1rem 0;
+        padding: 0;
       }
 
       .ssr-content-main > p {
@@ -478,7 +485,7 @@ async function main() {
       }
 
       .ssr-content-dates {
-        margin: 1rem 1rem 0;
+        margin: 1rem 0 0;
         color: #6d6d6d;
         font-size: 0.875rem;
       }
@@ -521,14 +528,14 @@ async function main() {
         .ssr-content-title {
           font-size: 1.875rem;
           margin-top: 4rem;
-          margin-left: 0.5rem;
-          margin-right: 0.5rem;
+          margin-left: 0;
+          margin-right: 0;
         }
 
         .ssr-content-main {
           max-width: none;
-          margin: 0.5rem;
-          padding: 0.5rem;
+          margin: 1rem 0;
+          padding: 0;
           line-height: 1.85;
           font-size: 17px;
         }
@@ -537,7 +544,8 @@ async function main() {
       html.wiki-rss-reading .ssr-topheader,
       html.wiki-rss-reading .ssr-wiki-menu,
       html.wiki-rss-reading .ssr-footer { display:none; }
-      html.wiki-rss-reading .ssr-wiki-content { width:80%; margin:0 auto; }
+      html.wiki-rss-reading .ssr-wiki { margin:0; }
+      html.wiki-rss-reading .ssr-wiki-content { width:100%; margin:0 auto; }
       html.wiki-rss-reading .ssr-content-title { margin-top:3rem; line-height:1.5em; }
       @media screen and (max-width:740px) {
         html.wiki-rss-reading .ssr-wiki-content { width:100%; }
@@ -590,7 +598,7 @@ async function main() {
     <div class="ssr-nav-desktop">${navHeaderLinks}</div>
     </nav></header><div class="ssr-wiki">
       <main class="ssr-wiki-content">
-        <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">
+        <${isArticle ? "article" : "section"} class="ssr-reading-column" aria-labelledby="ssr-page-title">
           <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
           <div class="ssr-content-main">${rendered.html}</div>
           ${dateMarkup}

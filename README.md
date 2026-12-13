@@ -108,6 +108,19 @@ site home. Generated 404 pages receive `noindex,follow` and no canonical URL.
 The generated error page has no article ID or update timestamp, even when a
 real root article named `404.md` exists.
 
+### Article reading column
+
+The page title, Markdown body and trailing publication dates share one
+`.ssr-reading-column`: at most 1120px wide including 1rem padding on each side.
+Only that common column is centered; the body does not independently shrink to
+760px. The matching wiki frontend uses the same column and gutters, so their
+horizontal positions stay aligned when React takes over. Desktop body text stays
+18px with 1.8 line height; at 740px and below it stays 17px with 1.85 line height.
+
+RSS fullwin removes the outer page margin and percentage-based width reduction;
+the reading column alone limits line length. Manual fullwin uses the equivalent
+layout in the wiki frontend. Keep both repositories' column rules in sync.
+
 ### RSS subscriptions
 
 When `cname` is configured, every build automatically generates `feed.xml` and
