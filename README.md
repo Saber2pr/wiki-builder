@@ -286,3 +286,13 @@ WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/
 静态页面与 wiki 客户端同步标题、引用、行内代码、目录和深色配色，正文与图片保持原尺寸策略。CSS 位于 `reading-style.js`，对应 wiki 的 `src/style/wiki-article.less`。已有主题偏好在静态页绘制前读取；存储受限时安全回退。
 
 跨仓库浏览器脚本同时检查引用块接管前后几何位置、首次跨越移动端断点时的列宽和深色引用配色。实现及验证见 [阅读样式记录](docs/reading-design.md)。
+
+### Mermaid 图表
+
+配套 wiki 模板支持 `mermaid` 围栏代码块，接近视口后才加载与绘图；builder 保留原始代码作为静态首屏、RSS 和无 JS 回退，不在构建时启动浏览器。静态代码区与客户端统一预留最小 200px，复杂图的实际高度在绘制后确定。
+
+```sh
+WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-mermaid-browser.js
+```
+
+此脚本验证普通页/离屏图不加载、流程/时序图、源码复制及切换、错误恢复、资源失败、主题、小屏与公式混排。实现及性能记录见 [Mermaid 按需渲染](docs/mermaid.md)。
