@@ -555,7 +555,6 @@ async function main() {
       }
       ${bottomLinksStyle}
       html.wiki-rss-reading .ssr-topheader,
-      html.wiki-rss-reading .ssr-wiki-menu,
       html.wiki-rss-reading .ssr-footer { display:none; }
       html.wiki-rss-reading .ssr-wiki { margin:0; }
       html.wiki-rss-reading .ssr-wiki-content { width:100%; margin:0 auto; }

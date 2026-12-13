@@ -52,5 +52,25 @@ html[data-wiki-theme="dark"] .ssr-content-main :not(pre) > code { color:#a4dfed;
 html[data-wiki-theme="dark"] .ssr-wiki-menu { background:#151e25; border-color:#293640; }
 html[data-wiki-theme="dark"] .ssr-wiki-menu .ssr-a, html[data-wiki-theme="dark"] .ssr-dir { color:#b4c0cb; }
 html[data-wiki-theme="dark"] .ssr-wiki-menu .ssr-a-active { background:#203b47; color:#ace6f4; }
+/* RSS reading starts with a collapsed native directory, before React is ready. */
+@media (min-width:741px) {
+  html.wiki-rss-reading .ssr-wiki-menu { display:block; position:fixed; top:0; right:0; width:0; height:100vh; height:100dvh; overflow:visible; border:0; z-index:3; }
+  html.wiki-rss-reading .ssr-directory-label, html.wiki-rss-reading .ssr-directory-toggle {
+    display:block; position:fixed; top:50%; bottom:auto; right:0; width:12px; height:40px; padding:0; margin:0; border-radius:0;
+  }
+  html.wiki-rss-reading .ssr-directory-label { background:#f6f8fa; color:#5c6873; border:1px solid #e5eaee; font-size:0; box-sizing:border-box; text-align:center; line-height:38px; cursor:pointer; }
+  html.wiki-rss-reading .ssr-directory-label::after { content:'‹'; font-size:16px; }
+  html.wiki-rss-reading .ssr-directory-toggle { opacity:0; cursor:pointer; z-index:4; }
+  html.wiki-rss-reading .ssr-directory-toggle:focus-visible + label { outline:2px solid #48bddc; }
+  html.wiki-rss-reading .ssr-wiki-menu > nav { display:none; }
+  html.wiki-rss-reading .ssr-directory-toggle:checked ~ nav {
+    display:block; position:fixed; top:0; right:0; bottom:0; width:30vw; overflow:auto; background:#f6f8fa; border-left:1px solid #e5eaee; padding:3rem 1rem 10rem; margin:0 !important; box-sizing:border-box;
+  }
+  html.wiki-rss-reading .ssr-directory-toggle:checked, html.wiki-rss-reading .ssr-directory-toggle:checked + label { right:30vw; }
+  html.wiki-rss-reading .ssr-directory-toggle:checked + label::after { content:'›'; }
+  html.wiki-rss-reading .ssr-wiki:has(.ssr-directory-toggle:checked) .ssr-wiki-content { width:70%; margin:0; }
+}
+html[data-wiki-theme="dark"].wiki-rss-reading .ssr-directory-label { background:#1b2730; color:#b4c0cb; border-color:#384b58; }
+html[data-wiki-theme="dark"].wiki-rss-reading .ssr-directory-toggle:checked ~ nav { background:#151e25; border-color:#293640; }
 `;
 module.exports = { readingStyle };
