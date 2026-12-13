@@ -1,6 +1,6 @@
 {
   "name": "wiki-builder",
-  "version": "0.0.111",
+  "version": "0.0.112",
   "private": true,
   "description": "powered by saber2pr.github.io",
   "scripts": {
