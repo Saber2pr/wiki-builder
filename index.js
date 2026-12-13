@@ -461,7 +461,7 @@ async function main() {
         max-width: 760px;
         font-size: 18px;
         line-height: 1.8;
-        margin: 1rem;
+        margin: 1rem auto;
         padding: 1rem;
       }
 

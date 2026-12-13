@@ -94,7 +94,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(header, /class="ssr-nav-panel">[^]*?href="\/zh\/"/);
   assert.match(article, /@media screen and \(max-width: 790px\)/);
   assert.match(article, /scroll-padding-bottom: calc\(16px \+ env\(safe-area-inset-bottom, 0px\)\)/);
-  assert.match(article, /\.ssr-content-main\s*\{[^}]*max-width: 760px;[^}]*font-size: 18px;[^}]*line-height: 1\.8;/s);
+  assert.match(article, /\.ssr-content-main\s*\{[^}]*max-width: 760px;[^}]*font-size: 18px;[^}]*line-height: 1\.8;[^}]*margin: 1rem auto;/s);
   assert.match(article, /\.ssr-content-main > p\s*\{[^}]*margin: 0 0 1em;/s);
   assert.match(article, /@media screen and \(max-width: 740px\)[\s\S]*?\.ssr-content-main\s*\{[^}]*max-width: none;[^}]*line-height: 1\.85;[^}]*font-size: 17px;/);
   assert.match(readPage("english"), /aria-label="Toggle navigation"/);
