@@ -153,7 +153,7 @@ absolute site URLs. No additional Action inputs are required.
 RSS item `link` URLs include `?from=rss`; the GUID and webpage canonical URL keep
 using the original article URL, so the source parameter does not change item
 identity. With the matching wiki frontend, opening an article with exactly
-`from=rss` starts fullwin reading mode (header, footer and directory hidden),
+`from=rss` starts fullwin reading mode (header/footer hidden, directory initially collapsed with its toggle available),
 including the static first paint. The fullwin button exits back to normal mode;
 home and generated 404 pages ignore this parameter.
 
@@ -296,3 +296,14 @@ WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/
 ```
 
 此脚本验证普通页/离屏图不加载、流程/时序图、源码复制及切换、错误恢复、资源失败、主题、小屏与公式混排。实现及性能记录见 [Mermaid 按需渲染](docs/mermaid.md)。
+
+
+### Fullscreen directory
+
+RSS 静态首屏默认折叠目录并保留入口：桌面右侧边缘的原生开关可展开 30% 目录，同时正文使用 70%；收起后恢复全宽。手机保留浮动目录开关。React 接管后沿用同样的默认状态，手动全屏也保留目录入口；退出恢复进入前的折叠状态。
+
+```sh
+WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-fullwin-menu-browser.js
+```
+
+该回归检查全屏默认折叠与右侧按钮、展开/收起布局、键盘操作、退出状态恢复、RSS、移动端尺寸切换和静态 HTML 的原生开关。详见 [全屏目录修复](docs/fullscreen-directory.md)。
