@@ -5,6 +5,7 @@ const showdown = require("showdown");
 const core = require("@actions/core");
 const { createSitemap } = require("./sitemap");
 const { createRss } = require("./rss");
+const { renderThirdPartyBootstrap } = require("./deferred-third-parties");
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = require("./bottom-links");
 const {
   renderWikiMenu,
@@ -472,6 +473,17 @@ async function main() {
         padding: 0;
       }
 
+      .ssr-content-main pre {
+        box-sizing: border-box;
+        margin: 1em 0;
+        padding: 1rem;
+        overflow: auto;
+        border-radius: 8px;
+        background: #1d1f21;
+        color: #c5c8c6;
+        font: 14px/1.5 monospace;
+      }
+
       .ssr-content-main > p {
         margin: 0 0 1em;
       }
@@ -603,6 +615,7 @@ async function main() {
           <div class="ssr-content-main">${rendered.html}</div>
           ${dateMarkup}
         </${isArticle ? "article" : "section"}>
+        ${gaAdsSlotHtml ? '<div class="ssr-ads-placeholder" aria-hidden="true" style="min-height:280px;margin:0 auto 2rem"></div>' : ""}
       </main>
       <aside class="ssr-wiki-menu">
         <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">
@@ -612,27 +625,8 @@ async function main() {
     </div>${bottomMarkup}</div><div id="root"></div>`,
       );
 
-    if (gaId) {
-      outHtml = outHtml.replace(
-        "<head>",
-        `<head>
-      <script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>
-      <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-      
-        gtag('config', '${gaId}');
-      </script>`,
-      );
-    }
-    if (gaAdId) {
-      outHtml = outHtml.replace(
-        "<head>",
-        `<head>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${gaAdId}" crossorigin="anonymous"></script>`,
-      );
-    }
+    const thirdPartyMarkup = renderThirdPartyBootstrap(gaId, gaAdId);
+    if (thirdPartyMarkup) outHtml = outHtml.replace("<head>", `<head>${thirdPartyMarkup}`);
 
     if (iconUrl) {
       outHtml = outHtml.replace(

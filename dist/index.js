@@ -83,6 +83,64 @@ module.exports = { loadBottomLinks, normalizeBottomLinks, renderBottomLinks, bot
 
 /***/ }),
 
+/***/ 8994:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+const { scriptJSON } = __nccwpck_require__(4337);
+
+const renderThirdPartyBootstrap = (gaId, gaAdId) => {
+  if (!gaId && !gaAdId) return '';
+  return `<script id="wiki-third-party-bootstrap">
+(() => {
+  const config = ${scriptJSON({ gaId, gaAdId })};
+  const afterLoad = callback => {
+    if (document.readyState === 'complete') callback();
+    else window.addEventListener('load', callback, { once: true });
+  };
+  const idle = callback => {
+    if (window.requestIdleCallback) window.requestIdleCallback(callback, { timeout: 2000 });
+    else setTimeout(callback, 0);
+  };
+  const script = (src, id, anonymous) => new Promise((resolve, reject) => {
+    const node = document.createElement('script');
+    node.id = id;
+    node.src = src;
+    node.async = true;
+    node.fetchPriority = 'low';
+    if (anonymous) node.crossOrigin = 'anonymous';
+    node.onload = () => resolve();
+    node.onerror = reject;
+    document.head.appendChild(node);
+  });
+  if (config.gaId) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = window.gtag || function(){ window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('config', config.gaId);
+    afterLoad(() => idle(() => {
+      script('https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(config.gaId), 'wiki-analytics', false).catch(() => {});
+    }));
+  }
+  if (config.gaAdId) {
+    window.adsbygoogle = window.adsbygoogle || [];
+    let pending;
+    window.__loadWikiAds = () => {
+      if (!pending) pending = new Promise((resolve, reject) => afterLoad(() => idle(() => {
+        script('https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(config.gaAdId), 'wiki-ads', true).then(resolve, reject);
+      })));
+      return pending;
+    };
+    // Preserve Auto Ads even if the explicit slot is never scrolled into view.
+    afterLoad(() => setTimeout(() => { window.__loadWikiAds().catch(() => {}); }, 3000));
+  }
+})();
+</script>`;
+};
+module.exports = { renderThirdPartyBootstrap };
+
+
+/***/ }),
+
 /***/ 6610:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
@@ -60708,6 +60766,7 @@ const showdown = __nccwpck_require__(1872);
 const core = __nccwpck_require__(2186);
 const { createSitemap } = __nccwpck_require__(6831);
 const { createRss } = __nccwpck_require__(181);
+const { renderThirdPartyBootstrap } = __nccwpck_require__(8994);
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = __nccwpck_require__(1502);
 const {
   renderWikiMenu,
@@ -61175,6 +61234,17 @@ async function main() {
         padding: 0;
       }
 
+      .ssr-content-main pre {
+        box-sizing: border-box;
+        margin: 1em 0;
+        padding: 1rem;
+        overflow: auto;
+        border-radius: 8px;
+        background: #1d1f21;
+        color: #c5c8c6;
+        font: 14px/1.5 monospace;
+      }
+
       .ssr-content-main > p {
         margin: 0 0 1em;
       }
@@ -61306,6 +61376,7 @@ async function main() {
           <div class="ssr-content-main">${rendered.html}</div>
           ${dateMarkup}
         </${isArticle ? "article" : "section"}>
+        ${gaAdsSlotHtml ? '<div class="ssr-ads-placeholder" aria-hidden="true" style="min-height:280px;margin:0 auto 2rem"></div>' : ""}
       </main>
       <aside class="ssr-wiki-menu">
         <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">
@@ -61315,27 +61386,8 @@ async function main() {
     </div>${bottomMarkup}</div><div id="root"></div>`,
       );
 
-    if (gaId) {
-      outHtml = outHtml.replace(
-        "<head>",
-        `<head>
-      <script async src="https://www.googletagmanager.com/gtag/js?id=${gaId}"></script>
-      <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-      
-        gtag('config', '${gaId}');
-      </script>`,
-      );
-    }
-    if (gaAdId) {
-      outHtml = outHtml.replace(
-        "<head>",
-        `<head>
-      <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${gaAdId}" crossorigin="anonymous"></script>`,
-      );
-    }
+    const thirdPartyMarkup = renderThirdPartyBootstrap(gaId, gaAdId);
+    if (thirdPartyMarkup) outHtml = outHtml.replace("<head>", `<head>${thirdPartyMarkup}`);
 
     if (iconUrl) {
       outHtml = outHtml.replace(
