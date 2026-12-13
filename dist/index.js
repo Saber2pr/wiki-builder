@@ -60,7 +60,7 @@ const renderBottomLinks = (data, copyrightName, year) => {
 
 // Keep these rules aligned with wiki's bottom-links/style.less and app.less footer.
 const bottomLinksStyle = `
-.ssr-footer { background:#20232a; color:#999; line-height:1.5rem; padding:7rem 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif; }
+.ssr-footer { margin-top:4rem; background:#20232a; color:#999; line-height:1.5rem; padding:7rem 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif; }
 .ssr-footer .sitebottom-links { width:70%; }
 .ssr-footer .sitebottom-links-head { width:calc(100% / 3); color:#999; order:1; text-align:center; padding-right:48px; }
 .ssr-footer .sitebottom-links-head-empty { width:100%; }
@@ -72,6 +72,7 @@ const bottomLinksStyle = `
 .ssr-footer ul { list-style-type:none; padding:0; margin-top:8px; }
 .ssr-footer a:hover { color:#61dafb; }
 @media screen and (max-width:740px) {
+ .ssr-footer { margin-top:2rem; }
  .ssr-footer .sitebottom-links_content { flex-direction:column; padding:0 40px; }
  .ssr-footer .sitebottom-links-head { width:100%; padding-right:0; order:2; text-align:center; margin-top:72px; }
  .ssr-footer .sitebottom-block { order:1; }
@@ -50329,7 +50330,7 @@ const readingStyle = `
 /* Reserve the same source area before the lazy Mermaid renderer takes over. */
 .ssr-content-main pre:has(> code.language-mermaid) { min-height:200px; padding-top:2.75rem; }
 .ssr-content-main hr { border:0; border-top:1px solid #e4e9ed; margin:2em 0; }
-.ssr-content-dates { color:#74808b; line-height:1.6; font-size:0.8125rem; }
+.ssr-content-dates { margin:1.5rem 0 0.75rem; color:#74808b; line-height:1.6; font-size:0.8125rem; }
 .ssr-giscus { min-height:160px; margin-top:2rem; scroll-margin-top:4rem; }
 .ssr-giscus-host { min-height:160px; }
 .ssr-wiki-menu { background:#f6f8fa; border-color:#e5eaee; }
