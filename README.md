@@ -238,7 +238,7 @@ trusted Action configuration: malformed or unsafe HTML can break the page.
 
 ### Packaging the GitHub Action
 
-Run `yarn package` before committing Action changes. This installs dependencies
+Build from source with Node.js 22.12 or newer. Run `yarn package` before committing Action changes. This installs dependencies
 from the lockfile, builds `dist/index.js` and runs `yarn test:dist`. The bundle test
 copies only `dist/` into a temporary directory and executes a fixture build while
 rejecting dependency resolution outside that directory (Node built-ins remain
@@ -254,8 +254,8 @@ not need to install `sanitize-html` or other Action internals.
 
 Run the **Release** workflow manually from the Actions page, or run
 `yarn pub:action` (`gh workflow run release.yml --ref master`) while signed in to
-GitHub CLI. The workflow always checks out master, packages the Action with the
-lockfile and isolated dist test, then runs all regression tests. It increments
+GitHub CLI. The workflow always checks out master, builds on Node.js 22, packages the Action with the
+lockfile and isolated dist test, then runs all regression tests and verifies the isolated dist on the declared Node.js 20 Action runtime. It increments
 the patch version like `sa release`, commits the version and dist, atomically
 pushes master plus the new annotated tag, and creates a GitHub Release with
 generated notes. Releases are serialized and existing tags are never replaced.
