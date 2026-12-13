@@ -30,7 +30,13 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
     'second/article.md': '---\nnav: second\nnavTitle: Second\norder: 2\n---\n第二组',
     'unordered/article.md': '---\nnav: unordered\nnavTitle: Unordered\n---\n未排序分组',
     'links.json': JSON.stringify({ 订阅: [{ name: 'RSS', href: '/zh/feed.xml' }] }),
-  }, { cname: 'example.com', basename: '/zh', home: 'Home.md', buttomlinksUri: 'https://example.com/zh/links.json' });
+  }, {
+    cname: 'example.com',
+    basename: '/zh',
+    home: 'Home.md',
+    buttomlinksUri: 'https://example.com/zh/links.json',
+    headHtml: '<meta name="head-slot" content="bundle">\n<link rel="preconnect" href="https://example.com">',
+  });
   const feed = fs.readFileSync(path.join(root, 'feed.xml'), 'utf8');
   assert.ok(feed.includes(marker));
   assert.match(feed, /&lt;h2/);
@@ -40,5 +46,7 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /<footer class="footer ssr-footer">/);
   assert.match(html, /href="https:\/\/example.com\/zh\/feed.xml"/);
+  assert.match(html, /<meta name="head-slot" content="bundle">/);
+  assert.match(html, /<link rel="preconnect" href="https:\/\/example.com">/);
   assert.ok(html.indexOf('>Second</a>') < html.indexOf('>Unordered</a>'));
 });
