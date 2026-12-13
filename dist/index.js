@@ -61181,7 +61181,7 @@ async function main() {
       }
 
       .ssr-content-dates {
-        margin: 0 1rem;
+        margin: 1rem 1rem 0;
         color: #6d6d6d;
         font-size: 0.875rem;
       }
@@ -61295,8 +61295,8 @@ async function main() {
       <main class="ssr-wiki-content">
         <${isArticle ? "article" : "section"} aria-labelledby="ssr-page-title">
           <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
-          ${dateMarkup}
           <div class="ssr-content-main">${rendered.html}</div>
+          ${dateMarkup}
         </${isArticle ? "article" : "section"}>
       </main>
       <aside class="ssr-wiki-menu">
