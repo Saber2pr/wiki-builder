@@ -264,3 +264,19 @@ This does not publish an npm package. Once the Release job succeeds, update the
 consumer workflow's `uses: Saber2pr/wiki-builder@vX.Y.Z` to that tag. For paired
 wiki frontend changes, complete wiki's manual **Build Wiki** workflow before
 rebuilding the blogs. The existing local `yarn pub` command remains available.
+
+### Reading performance
+
+普通文章的静态正文供新版 wiki 直接复用，代码块的基础尺寸和字体与客户端保持一致，避免接管时先替换全文再高亮。公式和旧模板保留客户端异步渲染回退。图片处理不变。
+
+配置 `gaId` 时先建立事件队列，页面 load 后在空闲时加载统计脚本。配置 `gaAdId` 时提供共享的 `window.__loadWikiAds()`，页面 load 和空闲后才发起广告脚本请求；显式广告位接近视口时可以调用它，Auto Ads 最迟会在 load 后 3 秒开始排队。浏览器调度、后台标签或网络可继续延后执行。显式广告位在静态页和 React 层均预留至少 280px；Auto Ads 的后续布局变化由广告服务控制。
+
+`yarn test` 覆盖延迟、排队、请求复用、失败、配置转义和生成 HTML；`yarn package` 更新 dist 并执行隔离依赖测试。使用新 wiki 模板做浏览器链路回归：
+
+```sh
+WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-reading-browser.js
+```
+
+脚本需要本机安装 `agent-browser`，只启动临时本地站点和独立浏览器会话，结束后清理。检查移动端正文节点复用、表格、按视口高亮、复制、公式回退、nav、RSS 阅读模式与 404，不连接广告或统计服务。
+
+前端首屏 JS 体积与稳定缓存指纹的对比记录见 [性能验证记录](docs/reading-performance.md)。本次不修改 CDN 缓存规则。
