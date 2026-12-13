@@ -25,7 +25,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
   };
   try {
     buildSite({ after() {} }, {
-      'README.md': '## 中文标题\n\n原始段落。\n\n```typescript\nconst hello: string = "world";\n```\n\n|a|b|\n|---|---|\n|1|2|\n\n'
+      'README.md': '## 中文标题\n\n> 引用正文，保持一致的字体。\n\n原始段落。\n\n```typescript\nconst hello: string = "world";\n```\n\n|a|b|\n|---|---|\n|1|2|\n\n'
         + '普通文字段落。\n\n'.repeat(80) + '```python\nprint("later")\n```\n',
       '数学.md': '## 数学\n\n$$x^2 + y^2 = z^2$$\n',
       '随笔/测试.md': '---\nnav: essays\nnavTitle: 我的随笔\n---\n随笔内容。\n',
@@ -39,6 +39,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     html = html.replace('</body>', `<script>window.startReact = () => {
       window.original = document.querySelector('.ssr-content-main p');
       window.originalCode = document.querySelector('.ssr-content-main pre code');
+      window.quoteRect = document.querySelector('.ssr-content-main blockquote').getBoundingClientRect().toJSON();
       ${JSON.stringify(scripts)}.forEach(src => { const node = document.createElement('script'); node.src = src; node.async = false; document.body.appendChild(node); });
     };</script></body>`);
     fs.writeFileSync(path.join(root, 'delayed.html'), html);
@@ -64,6 +65,14 @@ const { getPathMd5Id } = require('../renderWikiMenu');
       deferred: !document.querySelectorAll('pre code')[1].dataset.wikiHighlighted,
       removed: !document.getElementById('root-pre')
     })`), { paragraph: true, code: true, table: true, deferred: true, removed: true });
+    const quote = await browser('eval', `({before:window.quoteRect, after:document.querySelector('blockquote').getBoundingClientRect().toJSON(), font:getComputedStyle(document.querySelector('blockquote')).fontStyle})`);
+    assert.equal(quote.font, 'normal');
+    for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(quote.before[key] - quote.after[key]) < 1, `quote ${key} moved`);
+    await browser('set', 'viewport', '1440', '1000');
+    await waitFor('document.querySelector(".Blog-Main").getBoundingClientRect().width < innerWidth * 0.8');
+    await browser('set', 'viewport', '390', '844');
+    await waitFor('Math.abs(document.querySelector(".Blog-Main").getBoundingClientRect().width - innerWidth) < 1');
+    assert.equal(await browser('eval', 'document.documentElement.scrollWidth <= innerWidth'), true);
     await browser('eval', `Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copied=text}}}); document.querySelector('.WikiCode-Copy').click()`);
     await waitFor('window.copied === window.originalCode.textContent');
     await browser('eval', `document.querySelectorAll('pre code')[1].scrollIntoView()`);
@@ -75,10 +84,13 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     assert.match(await browser('eval', 'document.querySelector(".Blog-Main-Content").textContent'), /随笔内容/);
     await browser('open', base + '/essays/' + getPathMd5Id('/blog/随笔/测试.md') + '/?from=rss');
     await waitFor('document.documentElement.classList.contains("wiki-rss-reading") && !document.getElementById("root-pre")');
+    await browser('open', base + '/?theme=dark');
+    await waitFor('document.documentElement.dataset.wikiTheme === "dark" && !document.getElementById("root-pre")');
+    assert.equal(await browser('eval', 'getComputedStyle(document.querySelector("blockquote")).backgroundColor'), 'rgb(27, 39, 48)');
     await browser('open', base + '/404.html');
     await waitFor('!document.getElementById("root-pre") && document.querySelector("main")');
     assert.match(await browser('eval', 'document.querySelector("main").textContent'), /404/);
-    console.log('PASS: node identity, deferred highlighting, copy, tables, math, nav, 404');
+    console.log('PASS: node identity, deferred highlighting, copy, tables, math, nav, 404, resize, static/React geometry, dark palette');
   } finally {
     await browser('close').catch(() => {});
     if (server) await new Promise(resolve => server.close(resolve));
