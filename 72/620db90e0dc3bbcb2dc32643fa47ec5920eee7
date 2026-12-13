@@ -1,0 +1,23 @@
+.github/workflows/release.yml
+  s_1cae13d6ddc4e7::t_59abb748c91e04 1-60
+README.md
+  s_1cae13d6ddc4e7::t_59abb748c91e04 252-266
+package.json
+  s_1cae13d6ddc4e7::t_59abb748c91e04 10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "72620db90e0dc3bbcb2dc32643fa47ec5920eee7",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
