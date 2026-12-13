@@ -1,0 +1,28 @@
+reading-style.js
+  s_1cae13d6ddc4e7::t_f6797a398bf857 55-74
+dist/index.js
+  s_1cae13d6ddc4e7::t_f6797a398bf857 50358-50377
+scripts/verify-fullwin-menu-browser.js
+  s_1cae13d6ddc4e7::t_4a8e8c57b2c0ce 1-63,69-119
+  s_1cae13d6ddc4e7::t_21e23bd6651251 64-68
+docs/fullscreen-directory.md
+  s_1cae13d6ddc4e7::t_2cbc3a12852124 1-13
+README.md
+  s_1cae13d6ddc4e7::t_2cbc3a12852124 156,299-309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "94e1762d2a78d6817f10f82c8a275eb28549141f",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
