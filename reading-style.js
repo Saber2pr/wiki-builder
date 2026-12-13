@@ -27,6 +27,8 @@ const readingStyle = `
 .ssr-content-main pre:has(> code.language-mermaid) { min-height:200px; padding-top:2.75rem; }
 .ssr-content-main hr { border:0; border-top:1px solid #e4e9ed; margin:2em 0; }
 .ssr-content-dates { color:#74808b; line-height:1.6; font-size:0.8125rem; }
+.ssr-giscus { min-height:160px; margin-top:2rem; scroll-margin-top:4rem; }
+.ssr-giscus-host { min-height:160px; }
 .ssr-wiki-menu { background:#f6f8fa; border-color:#e5eaee; }
 .ssr-wiki-menu .ssr-a {
   display:block; padding:0.2rem 0.65rem; line-height:1.65; color:#5c6873;

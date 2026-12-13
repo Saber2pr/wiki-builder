@@ -59,6 +59,9 @@ inputs:
   buttomlinksUri:
     required: false
     description: 'bottom links'
+  giscusConfig:
+    required: false
+    description: 'JSON configuration for article-only Giscus comments'
 runs:
     using: 'node20'
     main: dist/index.js

@@ -50330,6 +50330,8 @@ const readingStyle = `
 .ssr-content-main pre:has(> code.language-mermaid) { min-height:200px; padding-top:2.75rem; }
 .ssr-content-main hr { border:0; border-top:1px solid #e4e9ed; margin:2em 0; }
 .ssr-content-dates { color:#74808b; line-height:1.6; font-size:0.8125rem; }
+.ssr-giscus { min-height:160px; margin-top:2rem; scroll-margin-top:4rem; }
+.ssr-giscus-host { min-height:160px; }
 .ssr-wiki-menu { background:#f6f8fa; border-color:#e5eaee; }
 .ssr-wiki-menu .ssr-a {
   display:block; padding:0.2rem 0.65rem; line-height:1.65; color:#5c6873;
@@ -60871,6 +60873,43 @@ const getMdName = (mdFileName = "") => mdFileName.replace(/\.md$/, "");
 const trimSlash = (value = "") => value.replace(/\/+$/, "");
 const normalizeTextForLlms = (value = "") =>
   String(value).replace(/\s+/g, " ").trim();
+const GISCUS_DEFAULTS = {
+  mapping: "pathname",
+  strict: "0",
+  reactionsEnabled: "1",
+  emitMetadata: "0",
+  inputPosition: "bottom",
+  theme: "preferred_color_scheme",
+  lang: "zh-CN",
+  loading: "lazy",
+};
+const GISCUS_REQUIRED = ["repo", "repoId", "category", "categoryId"];
+const GISCUS_FIELDS = [...GISCUS_REQUIRED, ...Object.keys(GISCUS_DEFAULTS)];
+const parseGiscusConfig = (raw = "") => {
+  const value = String(raw).trim();
+  if (!value) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(value);
+  } catch {
+    throw new Error("giscusConfig must be valid JSON");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("giscusConfig must be a JSON object");
+  }
+  for (const field of GISCUS_REQUIRED) {
+    if (!String(parsed[field] ?? "").trim()) {
+      throw new Error(`giscusConfig.${field} is required`);
+    }
+  }
+  return Object.fromEntries(GISCUS_FIELDS.map(field => [
+    field,
+    String(parsed[field] ?? GISCUS_DEFAULTS[field] ?? "").trim(),
+  ]));
+};
+const renderGiscusPlaceholder = (config, chinese) => config
+  ? `<section class="ssr-giscus" aria-label="${chinese ? "评论" : "Comments"}"><div class="ssr-giscus-host" data-giscus-host></div></section>`
+  : "";
 const buildNavList = (navSet, navOrders = {}) => {
   const getOrder = (nav) => Number.isFinite(navOrders[nav]) ? navOrders[nav] : Infinity;
   return [...navSet]
@@ -60899,6 +60938,7 @@ async function main() {
   const ignoreCnameFile = core.getInput("ignoreCnameFile");
   const buttomlinksUri = core.getInput("buttomlinksUri");
   const copyrightName = core.getInput("copyrightName");
+  const giscusConfig = parseGiscusConfig(core.getInput("giscusConfig"));
 
   // seo
   const params_title = core.getInput("title");
@@ -61038,6 +61078,7 @@ async function main() {
     }
     const dateMarkup = dateParts.length
       ? `<p class="ssr-content-dates">${dateParts.join(" · ")}</p>` : "";
+    const giscusMarkup = isArticle ? renderGiscusPlaceholder(giscusConfig, isChinese) : "";
     const dateMetadata = dates
       ? `${dates.published ? `<meta property="article:published_time" content="${dates.published}">` : ""}
     <meta property="article:modified_time" content="${dates.modified}">
@@ -61442,6 +61483,7 @@ async function main() {
     window.__blog = ${scriptJSON(encodeURIComponent(content))}
     window.__updateTime = ${scriptJSON(isArticle && timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
     window.__copyrightName = ${scriptJSON(copyrightName || "")}
+    window.__giscusConfig = ${scriptJSON(giscusConfig)}
     </script>`,
       )
       .replace(
@@ -61464,6 +61506,7 @@ async function main() {
           <h1 id="ssr-page-title" class="ssr-content-title">${escapeHtml(seoTitle)}</h1>
           <div class="ssr-content-main">${rendered.html}</div>
           ${dateMarkup}
+          ${giscusMarkup}
         </${isArticle ? "article" : "section"}>
         ${gaAdsSlotHtml ? '<div class="ssr-ads-placeholder" aria-hidden="true" style="min-height:280px;margin:0 auto 2rem"></div>' : ""}
       </main>

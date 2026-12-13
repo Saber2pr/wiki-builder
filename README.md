@@ -225,6 +225,8 @@ and hosting/type-check limitations.
     headHtml: | # optional, trusted raw HTML inserted into every generated page's <head>
       <meta name="site-verification" content="token">
       <link rel="preconnect" href="https://example.com">
+    giscusConfig: |
+      {"repo":"owner/repo","repoId":"R_xxx","category":"Announcements","categoryId":"DIC_xxx","mapping":"pathname","strict":"0","reactionsEnabled":"1","emitMetadata":"0","inputPosition":"bottom","theme":"preferred_color_scheme","lang":"zh-CN","loading":"lazy"}
     i18nConfig: '[{"name":"English","key":"/"},{"name":"Chinese","key":"/zh"}]' # optional, your website i18n support
     title: MyBlog
     keywords: blog,js,html,css
@@ -235,6 +237,16 @@ and hosting/type-check limitations.
 canonical, RSS, robots and article-date tags, and before the built-in styles.
 It applies to the home page, articles and generated 404 pages. Treat it as
 trusted Action configuration: malformed or unsafe HTML can break the page.
+
+`giscusConfig` is an optional JSON object for article-only comments. The loader
+is placed after the article body and dates; the home page and 404 page never
+receive a comments placeholder. `repo`, `repoId`, `category` and `categoryId`
+are required. The remaining Giscus client options use the camelCase keys shown
+above and are written as the corresponding `data-*` attributes in the browser.
+The configuration is per Action invocation, so different documentation sites
+can use different repositories/categories or omit it to disable comments.
+See [Giscus comments](docs/giscus.md) for the complete configuration and
+article-only behavior.
 
 ### Packaging the GitHub Action
 
