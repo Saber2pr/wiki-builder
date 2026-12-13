@@ -99,6 +99,12 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, /@media screen and \(max-width: 740px\)[\s\S]*?\.ssr-content-main\s*\{[^}]*max-width: none;[^}]*line-height: 1\.85;[^}]*font-size: 17px;/);
   assert.match(readPage("english"), /aria-label="Toggle navigation"/);
   assert.match(article, /<main class="ssr-wiki-content">\s*<article aria-labelledby="ssr-page-title">/);
+  assert.ok(
+    article.indexOf('id="ssr-page-title"') <
+    article.indexOf('<div class="ssr-content-main">') &&
+    article.indexOf('<div class="ssr-content-main">') <
+    article.indexOf('<p class="ssr-content-dates">'),
+  );
   assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<input[^>]*>\s*<label[^>]*>[^<]*<\/label>\s*<nav aria-label="文章目录"/);
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
   assert.ok(article.includes(`window.__updateTime = "${Date.parse(modified) / 1000}"`));
