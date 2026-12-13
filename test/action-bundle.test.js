@@ -36,6 +36,12 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
     home: 'Home.md',
     buttomlinksUri: 'https://example.com/zh/links.json',
     headHtml: '<meta name="head-slot" content="bundle">\n<link rel="preconnect" href="https://example.com">',
+    giscusConfig: JSON.stringify({
+      repo: 'Saber2pr/zh',
+      repoId: 'R_kgDOLX-bCA',
+      category: 'Announcements',
+      categoryId: 'DIC_kwDOLX-bCM4DNWZb',
+    }),
   });
   const feed = fs.readFileSync(path.join(root, 'feed.xml'), 'utf8');
   assert.ok(feed.includes(marker));
@@ -48,5 +54,12 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   assert.match(html, /href="https:\/\/example.com\/zh\/feed.xml"/);
   assert.match(html, /<meta name="head-slot" content="bundle">/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/example.com">/);
+  assert.equal((html.match(/class="ssr-giscus"/g) || []).length, 0);
+  const article = fs.readFileSync(
+    path.join(root, 'posts', require('../renderWikiMenu').getPathMd5Id('/blog/article.md'), 'index.html'),
+    'utf8',
+  );
+  assert.equal((article.match(/class="ssr-giscus"/g) || []).length, 1);
+  assert.match(article, /window.__giscusConfig = \{/);
   assert.ok(html.indexOf('>Second</a>') < html.indexOf('>Unordered</a>'));
 });

@@ -79,6 +79,12 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
     INPUT_HOME: "Home.md",
     INPUT_CNAME: "example.com",
     INPUT_HEADHTML: '<meta name="source-head-slot" content="trusted">\n<link rel="preconnect" href="https://example.com">',
+    INPUT_GISCUSCONFIG: JSON.stringify({
+      repo: "Saber2pr/zh",
+      repoId: "R_kgDOLX-bCA",
+      category: "Announcements",
+      categoryId: "DIC_kwDOLX-bCM4DNWZb",
+    }),
   }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
@@ -105,6 +111,10 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
     article.indexOf('<div class="ssr-content-main">') &&
     article.indexOf('<div class="ssr-content-main">') <
     article.indexOf('<p class="ssr-content-dates">'),
+  );
+  assert.ok(
+    article.indexOf('<p class="ssr-content-dates">') <
+    article.indexOf('class="ssr-giscus"'),
   );
   assert.match(article, /<\/article>\s*<\/main>\s*<aside class="ssr-wiki-menu">\s*<input[^>]*>\s*<label[^>]*>[^<]*<\/label>\s*<nav aria-label="文章目录"/);
   assert.match(article, new RegExp(`<time datetime="${published.replaceAll("+", "\\+")}">2020-01-02</time>`));
@@ -139,6 +149,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   }
   for (const name of ["index.html", "404.html"]) {
     const html = fs.readFileSync(path.join(repo, name), "utf8");
+    assert.doesNotMatch(html, /class="ssr-giscus"/);
     assert.match(html, /lang="zh"/);
     assert.match(html, /<main /);
     assert.doesNotMatch(html, /<article\b|article:published_time|datetime=|application\/ld\+json/);
