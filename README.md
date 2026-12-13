@@ -209,11 +209,19 @@ and hosting/type-check limitations.
     gaAdsTxt: google.com, pub-xxx, DIRECT, xxx # optional, your google adsense txt
     gaAdsSlotHtml: <ins class="adsbygoogle"></ins><script>(adsbygoogle = window.adsbygoogle || []).push({});</script> # optional, your google adsense html
     iconUrl: //saber2pr.top/MyWeb/resource/image/saber2pr-top.ico # optional, your website icon
+    headHtml: | # optional, trusted raw HTML inserted into every generated page's <head>
+      <meta name="site-verification" content="token">
+      <link rel="preconnect" href="https://example.com">
     i18nConfig: '[{"name":"English","key":"/"},{"name":"Chinese","key":"/zh"}]' # optional, your website i18n support
     title: MyBlog
     keywords: blog,js,html,css
     description: this is my blog
 ```
+
+`headHtml` is inserted verbatim after the generated title, description,
+canonical, RSS, robots and article-date tags, and before the built-in styles.
+It applies to the home page, articles and generated 404 pages. Treat it as
+trusted Action configuration: malformed or unsafe HTML can break the page.
 
 ### Packaging the GitHub Action
 

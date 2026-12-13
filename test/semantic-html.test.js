@@ -72,7 +72,14 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
       return exec(command, options);
     };
     require(${JSON.stringify(process.env.WIKI_BUILDER_ENTRY || path.resolve(__dirname, "../index.js"))});
-  `], { cwd: repo, env: { ...process.env, INPUT_BASENAME: "/zh", INPUT_LANG: "", INPUT_HOME: "Home.md", INPUT_CNAME: "example.com" }, encoding: "utf8" });
+  `], { cwd: repo, env: {
+    ...process.env,
+    INPUT_BASENAME: "/zh",
+    INPUT_LANG: "",
+    INPUT_HOME: "Home.md",
+    INPUT_CNAME: "example.com",
+    INPUT_HEADHTML: '<meta name="source-head-slot" content="trusted">\n<link rel="preconnect" href="https://example.com">',
+  }, encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr + result.stdout);
   const readPage = name => fs.readFileSync(path.join(repo, "posts", getPathMd5Id(`/blog/docs/${name}.md`), "index.html"), "utf8");
   const article = readPage("新标题");
@@ -111,6 +118,15 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(readPage("english"), /lang="en-GB"/);
   assert.match(readPage("english"), /window\.__title = "API"/);
   assert.doesNotMatch(readPage("untracked"), /article:published_time|datetime=|application\/ld\+json/);
+  for (const html of [
+    article,
+    readPage("english"),
+    fs.readFileSync(path.join(repo, "index.html"), "utf8"),
+    fs.readFileSync(path.join(repo, "404.html"), "utf8"),
+  ]) {
+    assert.equal((html.match(/<meta name="source-head-slot" content="trusted">/g) || []).length, 1);
+    assert.equal((html.match(/<link rel="preconnect" href="https:\/\/example.com">/g) || []).length, 1);
+  }
   for (const name of ["index.html", "404.html"]) {
     const html = fs.readFileSync(path.join(repo, name), "utf8");
     assert.match(html, /lang="zh"/);

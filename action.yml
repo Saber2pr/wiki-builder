@@ -41,6 +41,9 @@ inputs:
   iconUrl:
     required: false
     description: 'favicon url'
+  headHtml:
+    required: false
+    description: 'trusted raw HTML inserted into every generated page head'
   expandAllMenu:
     required: false
     description: 'expand all menu'

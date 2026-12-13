@@ -46,6 +46,7 @@ async function main() {
   const gaAdsTxt = core.getInput("gaAdsTxt");
   const gaAdsSlotHtml = core.getInput("gaAdsSlotHtml");
   const iconUrl = core.getInput("iconUrl");
+  const headHtml = core.getInput("headHtml");
   const backgroundImage = core.getInput("backgroundImage");
   const i18nConfig = core.getInput("i18nConfig");
   const expandAllMenu = core.getInput("expandAllMenu");
@@ -57,6 +58,7 @@ async function main() {
   const params_title = core.getInput("title");
   const params_keywords = core.getInput("keywords");
   const params_description = core.getInput("description");
+  const headHtmlMarkup = headHtml.trim() ? `\n    ${headHtml.trim()}` : "";
 
   let timeMap = {};
   try {
@@ -242,7 +244,7 @@ async function main() {
     ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ""}
     ${feedBase ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(feedTitle)}" href="${escapeHtml(encodeURI(`${feedBase}/feed.xml`))}">` : ""}
     ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
-    ${dateMetadata}
+    ${dateMetadata}${headHtmlMarkup}
     <style>
     html,
     body {
