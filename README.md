@@ -249,3 +249,18 @@ Do not use a successful bare `ncc build` as the release check: unresolved
 dependencies can be left as external runtime requires. A JavaScript GitHub
 Action must ship its runtime dependencies in dist; the caller's workflow does
 not need to install `sanitize-html` or other Action internals.
+
+### Publish with GitHub Actions
+
+Run the **Release** workflow manually from the Actions page, or run
+`yarn pub:action` (`gh workflow run release.yml --ref master`) while signed in to
+GitHub CLI. The workflow always checks out master, packages the Action with the
+lockfile and isolated dist test, then runs all regression tests. It increments
+the patch version like `sa release`, commits the version and dist, atomically
+pushes master plus the new annotated tag, and creates a GitHub Release with
+generated notes. Releases are serialized and existing tags are never replaced.
+
+This does not publish an npm package. Once the Release job succeeds, update the
+consumer workflow's `uses: Saber2pr/wiki-builder@vX.Y.Z` to that tag. For paired
+wiki frontend changes, complete wiki's manual **Build Wiki** workflow before
+rebuilding the blogs. The existing local `yarn pub` command remains available.
