@@ -21,10 +21,10 @@ jobs:
           ref: master
           fetch-depth: 0
 
-      - name: Set up Node.js
+      - name: Set up build Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: yarn
 
       - name: Package and verify isolated Action
@@ -32,6 +32,14 @@ jobs:
 
       - name: Run regression tests
         run: yarn test
+
+      - name: Set up declared Action runtime
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Verify isolated dist on Node.js 20
+        run: yarn test:dist
 
       - name: Bump patch version and push release atomically
         id: version
