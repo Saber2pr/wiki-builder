@@ -50326,6 +50326,8 @@ const readingStyle = `
   font-size:0.88em; padding:0.12em 0.35em; background:#f0f4f6; color:#36525e; border-radius:4px;
 }
 .ssr-content-main pre { overflow-wrap:normal; }
+/* Reserve the same source area before the lazy Mermaid renderer takes over. */
+.ssr-content-main pre:has(> code.language-mermaid) { min-height:200px; padding-top:2.75rem; }
 .ssr-content-main hr { border:0; border-top:1px solid #e4e9ed; margin:2em 0; }
 .ssr-content-dates { color:#74808b; line-height:1.6; font-size:0.8125rem; }
 .ssr-wiki-menu { background:#f6f8fa; border-color:#e5eaee; }
