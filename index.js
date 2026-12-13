@@ -5,6 +5,7 @@ const showdown = require("showdown");
 const core = require("@actions/core");
 const { createSitemap } = require("./sitemap");
 const { createRss } = require("./rss");
+const { readingStyle } = require("./reading-style");
 const { renderThirdPartyBootstrap } = require("./deferred-third-parties");
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = require("./bottom-links");
 const {
@@ -563,8 +564,14 @@ async function main() {
         html.wiki-rss-reading .ssr-wiki-content { width:100%; }
         html.wiki-rss-reading .ssr-content-title { margin-top:2rem; }
       }
+    ${readingStyle}
     </style>
     <script>
+    try {
+      const theme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
+      if (theme === 'dark' || theme === 'light') document.documentElement.dataset.wikiTheme = theme;
+    } catch {}
+
     if (${isArticle} && typeof location !== 'undefined' && new URLSearchParams(location.search).get('from') === 'rss') {
       document.documentElement.classList.add('wiki-rss-reading');
     }

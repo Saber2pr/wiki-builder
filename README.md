@@ -280,3 +280,9 @@ WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/
 脚本需要本机安装 `agent-browser`，只启动临时本地站点和独立浏览器会话，结束后清理。检查移动端正文节点复用、表格、按视口高亮、复制、公式回退、nav、RSS 阅读模式与 404，不连接广告或统计服务。
 
 前端首屏 JS 体积与稳定缓存指纹的对比记录见 [性能验证记录](docs/reading-performance.md)。本次不修改 CDN 缓存规则。
+
+### Reading style
+
+静态页面与 wiki 客户端同步标题、引用、行内代码、目录和深色配色，正文与图片保持原尺寸策略。CSS 位于 `reading-style.js`，对应 wiki 的 `src/style/wiki-article.less`。已有主题偏好在静态页绘制前读取；存储受限时安全回退。
+
+跨仓库浏览器脚本同时检查引用块接管前后几何位置、首次跨越移动端断点时的列宽和深色引用配色。实现及验证见 [阅读样式记录](docs/reading-design.md)。
