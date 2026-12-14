@@ -60,7 +60,7 @@ const renderBottomLinks = (data, copyrightName, year) => {
 
 // Keep these rules aligned with wiki's bottom-links/style.less and app.less footer.
 const bottomLinksStyle = `
-.ssr-footer { margin-top:4rem; background:#20232a; color:#999; line-height:1.5rem; padding:7rem 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif; }
+.ssr-footer { margin-top:0; background:#20232a; color:#999; line-height:1.5rem; padding:7rem 0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,'Open Sans','Helvetica Neue',sans-serif; }
 .ssr-footer .sitebottom-links { width:70%; }
 .ssr-footer .sitebottom-links-head { width:calc(100% / 3); color:#999; order:1; text-align:center; padding-right:48px; }
 .ssr-footer .sitebottom-links-head-empty { width:100%; }
@@ -72,7 +72,6 @@ const bottomLinksStyle = `
 .ssr-footer ul { list-style-type:none; padding:0; margin-top:8px; }
 .ssr-footer a:hover { color:#61dafb; }
 @media screen and (max-width:740px) {
- .ssr-footer { margin-top:2rem; }
  .ssr-footer .sitebottom-links_content { flex-direction:column; padding:0 40px; }
  .ssr-footer .sitebottom-links-head { width:100%; padding-right:0; order:2; text-align:center; margin-top:72px; }
  .ssr-footer .sitebottom-block { order:1; }
