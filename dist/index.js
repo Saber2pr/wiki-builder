@@ -61329,6 +61329,7 @@ async function main() {
       }
       .ssr-directory-toggle, .ssr-directory-label { display:none; }
       .ssr-wiki {
+        padding-bottom: 4rem;
         font-size: 14px;
         line-height: 1.5em;
         margin: 0 4.5rem;
@@ -61410,6 +61411,7 @@ async function main() {
           padding: 0;
         }
 
+        .ssr-wiki { padding-bottom: 2rem; }
         .ssr-wiki-content {
           width: 100%;
         }
@@ -61441,7 +61443,7 @@ async function main() {
       ${bottomLinksStyle}
       html.wiki-rss-reading .ssr-topheader,
       html.wiki-rss-reading .ssr-footer { display:none; }
-      html.wiki-rss-reading .ssr-wiki { margin:0; }
+      html.wiki-rss-reading .ssr-wiki { margin:0; padding-bottom:0; }
       html.wiki-rss-reading .ssr-wiki-content { width:100%; margin:0 auto; }
       html.wiki-rss-reading .ssr-content-title { margin-top:3rem; line-height:1.5em; }
       @media screen and (max-width:740px) {

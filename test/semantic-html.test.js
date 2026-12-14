@@ -106,6 +106,8 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.match(article, /\.ssr-content-dates\s*\{[^}]*margin:\s*1\.5rem 0 0\.75rem;[^}]*color:\s*#74808b;/s);
   assert.match(article, /\.ssr-footer\s*\{[^}]*margin-top:\s*0;/s);
   assert.doesNotMatch(article, /\.ssr-footer\s*\{[^}]*margin-top:\s*[1-9]/);
+  assert.match(article, /\.ssr-wiki\s*\{\s*padding-bottom:\s*4rem;/);
+  assert.match(article, /\.ssr-wiki\s*\{\s*padding-bottom:\s*2rem;/);
   assert.match(article, /@media screen and \(max-width: 740px\)[\s\S]*?\.ssr-content-main\s*\{[^}]*max-width: none;[^}]*line-height: 1\.85;[^}]*font-size: 17px;/);
   assert.match(readPage("english"), /aria-label="Toggle navigation"/);
   assert.match(article, /<main class="ssr-wiki-content">\s*<article class="ssr-reading-column" aria-labelledby="ssr-page-title">/);
