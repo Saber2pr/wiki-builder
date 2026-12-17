@@ -1,5 +1,6 @@
 const { escapeHtml } = require("./parseMdMeta");
 const sanitizeHtml = require("sanitize-html");
+const { selectRecentArticles } = require("./recent-articles");
 
 const renderFeedHtml = (html, articleUrl) => sanitizeHtml(html, {
   allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "del", "input", "video", "audio", "source"]),
@@ -37,18 +38,10 @@ const renderFeedHtml = (html, articleUrl) => sanitizeHtml(html, {
 const xml = (value = "") => escapeHtml(String(value).replace(
   /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "",
 ));
-const timestamp = value => value && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
 const rssDate = value => new Date(value).toUTCString();
 
 const createRss = ({ base, title, description, language, items }) => {
-  const articles = items.map(item => ({
-    ...item,
-    publishedAt: timestamp(item.published),
-    modifiedAt: timestamp(item.modified),
-  })).sort((a, b) =>
-    (b.publishedAt ?? b.modifiedAt ?? -Infinity) - (a.publishedAt ?? a.modifiedAt ?? -Infinity)
-      || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
-  ).slice(0, 50);
+  const articles = selectRecentArticles(items, 50);
   const changes = articles.flatMap(item => [item.modifiedAt, item.publishedAt]).filter(value => value !== null);
   const lastChange = changes.length ? Math.max(...changes) : null;
   const homeUrl = encodeURI(`${base}/`);

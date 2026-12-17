@@ -34,6 +34,7 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
     cname: 'example.com',
     basename: '/zh',
     home: 'Home.md',
+    showRecentList: 'true',
     buttomlinksUri: 'https://example.com/zh/links.json',
     headHtml: '<meta name="head-slot" content="bundle">\n<link rel="preconnect" href="https://example.com">',
     giscusConfig: JSON.stringify({
@@ -51,6 +52,10 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   assert.equal(feed, fs.readFileSync(path.join(root, 'rss.xml'), 'utf8'));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /<footer class="footer ssr-footer">/);
+  const recent = html.match(/<ul class="wiki-recent-list">[^]*?<\/ul>/)?.[0];
+  assert.ok(recent);
+  assert.equal((recent.match(/<li>/g) || []).length, 3);
+  assert.doesNotMatch(recent, /from=rss/);
   assert.match(html, /href="https:\/\/example.com\/zh\/feed.xml"/);
   assert.match(html, /<meta name="head-slot" content="bundle">/);
   assert.match(html, /<link rel="preconnect" href="https:\/\/example.com">/);

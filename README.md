@@ -216,6 +216,7 @@ and hosting/type-check limitations.
 - uses: Saber2pr/wiki-builder@master
   with:
     lang: zh-CN # optional, default HTML language; Markdown lang overrides this
+    showRecentList: true # optional, defaults to false; append recent 10 articles on the homepage
     cname: saber2pr.top # optional, your website cname
     gaId: G-XXX # optional, your google analytics gid 
     gaAdId: ca-pub-XXX # optional, your google adsense id
@@ -319,3 +320,22 @@ WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/
 ```
 
 该回归检查全屏默认折叠与右侧按钮、展开/收起布局、键盘操作、退出状态恢复、RSS、移动端尺寸切换和静态 HTML 的原生开关。详见 [全屏目录修复](docs/fullscreen-directory.md)。
+
+
+### Homepage recent articles
+
+Set `showRecentList: true` in the Action's `with` section to append a recent-article list below the homepage Markdown. It is **disabled by default**; omit the input or set it to `false` to keep the original homepage. No Markdown placeholder is required.
+
+The list takes the first 10 articles in the same order as RSS: publication date descending, modification date when publication is unknown, then route path for deterministic ties. It includes all nav groups and excludes the homepage and agent instruction files. Missing dates are placed last; there is no time-window filter. Fewer than 10 articles produce a shorter list; no articles produce no section. The heading follows the page language (`最近文章` / `Recent posts`).
+
+Links use normal article routes with the configured basename, without `from=rss`. The feature works without `cname` even though RSS itself requires a domain. Both the root homepage and its article-route alias receive the list; article pages and generated 404 do not.
+
+The builder writes the list into static HTML and the existing `window.__blog` payload. The wiki frontend reuses the original body DOM on ordinary pages, so the list does not wait for a network request or a second client-side append. The original homepage Markdown and SEO description remain unchanged. Math/legacy renderer fallbacks receive the expanded content as well.
+
+Opt-in browser verification with the current wiki template:
+
+```sh
+WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-recent-list-browser.js
+```
+
+It checks the static list, original DOM identity and geometry through takeover on ordinary pages, continuously present items on painted frames (including math fallback), desktop/mobile layouts and normal article navigation.
