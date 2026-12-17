@@ -57,7 +57,7 @@ test('homepage list is opt-in, appended once, matches RSS, and uses normal artic
   assert.deepEqual(hrefs(list), firstPaths);
   const payload = decodeURIComponent(globals(html).__blog);
   assert.equal(listFrom(payload), list);
-  assert.match(payload, /## 最近文章/);
+  assert.match(payload, /<section class="wiki-recent" aria-label="最近文章">\n<h2>最近文章<\/h2>/);
   assert.match(html, /<meta name="description" content="首页介绍。 这是正文末尾。">/);
   const alias = fs.readFileSync(path.join(root, 'posts', getPathMd5Id('/blog/Home.md'), 'index.html'), 'utf8');
   assert.equal(listFrom(alias), list);
