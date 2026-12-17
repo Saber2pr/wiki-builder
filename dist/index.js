@@ -50383,6 +50383,34 @@ module.exports = { readingStyle };
 
 /***/ }),
 
+/***/ 5736:
+/***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
+
+const { escapeHtml } = __nccwpck_require__(6235);
+
+const timestamp = value => value && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
+
+// Keep RSS and the homepage on the same publication/modification fallback order.
+const selectRecentArticles = (items, limit = 50) => items.map(item => ({
+  ...item,
+  publishedAt: timestamp(item.published),
+  modifiedAt: timestamp(item.modified),
+})).sort((a, b) =>
+  (b.publishedAt ?? b.modifiedAt ?? -Infinity) - (a.publishedAt ?? a.modifiedAt ?? -Infinity)
+    || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
+).slice(0, limit);
+
+const renderRecentList = (articles, basename, isChinese) => {
+  if (!articles.length) return '';
+  const links = articles.map(item => `<li><a href="${escapeHtml(encodeURI(`${basename}${item.path}`))}">${escapeHtml(item.title)}</a></li>`).join('\n');
+  return `\n\n## ${isChinese ? '最近文章' : 'Recent posts'}\n\n<ul class="wiki-recent-list">\n${links}\n</ul>\n`;
+};
+
+module.exports = { selectRecentArticles, renderRecentList };
+
+
+/***/ }),
+
 /***/ 2504:
 /***/ ((module, __unused_webpack_exports, __nccwpck_require__) => {
 
@@ -50630,6 +50658,7 @@ module.exports = {
 
 const { escapeHtml } = __nccwpck_require__(6235);
 const sanitizeHtml = __nccwpck_require__(4419);
+const { selectRecentArticles } = __nccwpck_require__(5736);
 
 const renderFeedHtml = (html, articleUrl) => sanitizeHtml(html, {
   allowedTags: sanitizeHtml.defaults.allowedTags.concat(["img", "del", "input", "video", "audio", "source"]),
@@ -50667,18 +50696,10 @@ const renderFeedHtml = (html, articleUrl) => sanitizeHtml(html, {
 const xml = (value = "") => escapeHtml(String(value).replace(
   /[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, "",
 ));
-const timestamp = value => value && Number.isFinite(Date.parse(value)) ? Date.parse(value) : null;
 const rssDate = value => new Date(value).toUTCString();
 
 const createRss = ({ base, title, description, language, items }) => {
-  const articles = items.map(item => ({
-    ...item,
-    publishedAt: timestamp(item.published),
-    modifiedAt: timestamp(item.modified),
-  })).sort((a, b) =>
-    (b.publishedAt ?? b.modifiedAt ?? -Infinity) - (a.publishedAt ?? a.modifiedAt ?? -Infinity)
-      || (a.path < b.path ? -1 : a.path > b.path ? 1 : 0),
-  ).slice(0, 50);
+  const articles = selectRecentArticles(items, 50);
   const changes = articles.flatMap(item => [item.modifiedAt, item.publishedAt]).filter(value => value !== null);
   const lastChange = changes.length ? Math.max(...changes) : null;
   const homeUrl = encodeURI(`${base}/`);
@@ -60851,6 +60872,7 @@ const showdown = __nccwpck_require__(1872);
 const core = __nccwpck_require__(2186);
 const { createSitemap } = __nccwpck_require__(6831);
 const { createRss } = __nccwpck_require__(181);
+const { selectRecentArticles, renderRecentList } = __nccwpck_require__(5736);
 const { readingStyle } = __nccwpck_require__(1215);
 const { renderThirdPartyBootstrap } = __nccwpck_require__(8994);
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = __nccwpck_require__(1502);
@@ -60926,6 +60948,7 @@ async function main() {
   const basename = normalizeBasename(core.getInput("basename"));
   const siteLanguage = core.getInput("lang");
   const cname = core.getInput("cname");
+  const showRecentList = core.getInput("showRecentList").toLowerCase() === "true";
   const gaId = core.getInput("gaId");
   const gaAdId = core.getInput("gaAdId");
   const gaAdsTxt = core.getInput("gaAdsTxt");
@@ -61028,6 +61051,17 @@ async function main() {
   }
 
   const navList = buildNavList(navSet, navOrders);
+  const articleByPath = new Map(files.filter(file => file.relPath !== homeFile).map(file => {
+    const id = getPathMd5Id(`/blog/${file.relPath}`);
+    return [file.relPath, {
+      path: `/${file.nav}/${id}/`,
+      title: parseTitle(file.meta.title || path.parse(file.path).name),
+      category: navTitles[file.nav] || file.nav,
+      published: timeMap[id]?.published,
+      modified: timeMap[id]?.modified,
+    }];
+  }));
+  const recentArticles = showRecentList ? selectRecentArticles([...articleByPath.values()], 10) : [];
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
@@ -61093,6 +61127,7 @@ async function main() {
       : "";
 
     content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length), assetPaths);
+    if (isHome && showRecentList) content += renderRecentList(recentArticles, basename, isChinese);
     const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
@@ -61569,12 +61604,8 @@ async function main() {
       const articlePath = `/${file.nav}/${md5Id}/`;
       urls.push({ path: articlePath, lastmod: timeMap[md5Id]?.modified });
       feedItems.push({
-        path: articlePath,
-        title: parseTitle(pageTitle),
+        ...articleByPath.get(file.relPath),
         html: renderMarkdown(pageContent, converter).html,
-        category: navTitles[file.nav] || file.nav,
-        published: timeMap[md5Id]?.published,
-        modified: timeMap[md5Id]?.modified,
       });
     }
     mdLinks.push({

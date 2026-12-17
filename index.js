@@ -5,6 +5,7 @@ const showdown = require("showdown");
 const core = require("@actions/core");
 const { createSitemap } = require("./sitemap");
 const { createRss } = require("./rss");
+const { selectRecentArticles, renderRecentList } = require("./recent-articles");
 const { readingStyle } = require("./reading-style");
 const { renderThirdPartyBootstrap } = require("./deferred-third-parties");
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = require("./bottom-links");
@@ -80,6 +81,7 @@ async function main() {
   const basename = normalizeBasename(core.getInput("basename"));
   const siteLanguage = core.getInput("lang");
   const cname = core.getInput("cname");
+  const showRecentList = core.getInput("showRecentList").toLowerCase() === "true";
   const gaId = core.getInput("gaId");
   const gaAdId = core.getInput("gaAdId");
   const gaAdsTxt = core.getInput("gaAdsTxt");
@@ -182,6 +184,17 @@ async function main() {
   }
 
   const navList = buildNavList(navSet, navOrders);
+  const articleByPath = new Map(files.filter(file => file.relPath !== homeFile).map(file => {
+    const id = getPathMd5Id(`/blog/${file.relPath}`);
+    return [file.relPath, {
+      path: `/${file.nav}/${id}/`,
+      title: parseTitle(file.meta.title || path.parse(file.path).name),
+      category: navTitles[file.nav] || file.nav,
+      published: timeMap[id]?.published,
+      modified: timeMap[id]?.modified,
+    }];
+  }));
+  const recentArticles = showRecentList ? selectRecentArticles([...articleByPath.values()], 10) : [];
 
   const wikiMd5 = buildWikiMenu(files, getPathMd5Id);
   const homeId = getPathMd5Id(`/blog/${homeFile}`);
@@ -247,6 +260,7 @@ async function main() {
       : "";
 
     content = resolveMdLink(content, basename, navByPath, isHome ? homeFile : fPath.slice("/blog/".length), assetPaths);
+    if (isHome && showRecentList) content += renderRecentList(recentArticles, basename, isChinese);
     const rendered = renderMarkdown(content, converter);
     const { menu: wikiMenu, expandDirs } = renderWikiMenu(
       basename,
@@ -723,12 +737,8 @@ async function main() {
       const articlePath = `/${file.nav}/${md5Id}/`;
       urls.push({ path: articlePath, lastmod: timeMap[md5Id]?.modified });
       feedItems.push({
-        path: articlePath,
-        title: parseTitle(pageTitle),
+        ...articleByPath.get(file.relPath),
         html: renderMarkdown(pageContent, converter).html,
-        category: navTitles[file.nav] || file.nav,
-        published: timeMap[md5Id]?.published,
-        modified: timeMap[md5Id]?.modified,
       });
     }
     mdLinks.push({
