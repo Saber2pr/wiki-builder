@@ -1,0 +1,21 @@
+scripts/verify-navigation-browser.js
+  s_1cae13d6ddc4e7::t_2b178710e6534e 136-142
+docs/client-navigation.md
+  s_1cae13d6ddc4e7::t_2b178710e6534e 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8eb62edc9989dd814f75d3ea987cd6e2bd454ba9",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
