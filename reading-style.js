@@ -1,5 +1,6 @@
 // Keep typography and directory emphasis in sync with wiki/src/style/wiki-article.less.
 const { recentListStyle } = require('./recent-list-style');
+const { wikiDesignStyle } = require('./wiki-design-style');
 const readingStyle = `
 .ssr-content-title {
   font-size:2.25rem; font-weight:700; line-height:1.3; letter-spacing:-0.025em;
@@ -76,4 +77,4 @@ html[data-wiki-theme="dark"] .ssr-wiki-menu .ssr-a-active { background:#203b47; 
 html[data-wiki-theme="dark"].wiki-rss-reading .ssr-directory-label { background:#1b2730; color:#b4c0cb; border-color:#384b58; }
 html[data-wiki-theme="dark"].wiki-rss-reading .ssr-directory-toggle:checked ~ nav { background:#151e25; border-color:#293640; }
 `;
-module.exports = { readingStyle: readingStyle + recentListStyle };
+module.exports = { readingStyle: readingStyle + recentListStyle + wikiDesignStyle };

@@ -30,7 +30,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
       '目录/子目录/第二篇.md': '子目录正文。\n',
       '随笔/介绍.md': '---\nnav: essays\nnavTitle: 我的随笔\n---\n随笔。\n',
     }, { lang: 'zh', title: 'Fullscreen menu integration' });
-    // Keep the static RSS directory available with JavaScript disabled as well.
+    // Static RSS follows the same distraction-free desktop layout.
     const articlePath = '/posts/' + getPathMd5Id('/blog/目录/文章.md') + '/';
     const original = fs.readFileSync(path.join(root, articlePath, 'index.html'), 'utf8');
     fs.writeFileSync(path.join(root, 'static.html'), original.replace(/<script\b[^>]*src="[^"]+"[^>]*><\/script>/g, ''));
@@ -53,36 +53,16 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     await waitFor('!document.getElementById("root-pre")');
     await click('button.FullWinBtn');
     assert.deepEqual(await mode(), { full: true, collapsed: true, pressed: 'true' });
-    assert.equal(await visible('.Blog-Aside-Btn'), true);
+    assert.equal(await browser('eval', '!!document.querySelector(".Blog-Aside-Btn")'), false);
     assert.equal(await browser('eval', 'getComputedStyle(document.querySelector(".Blog-Aside-Content")).display'), 'none');
     assert.equal(await browser('eval', 'Math.round(document.querySelector(".Blog-Main").getBoundingClientRect().width)'), 1440);
-    await click('.Blog-Aside-Btn');
-    assert.equal((await mode()).collapsed, false);
-    assert.equal(await visible('.Blog-Aside-Content'), true);
-    assert.equal(await browser('eval', 'Math.round(document.querySelector(".Blog-Main").getBoundingClientRect().width)'), 1008);
-    assert.equal(await browser('eval', 'Math.round(document.querySelector(".Blog-Aside").getBoundingClientRect().top)'), 0);
-    await browser('focus', '.Blog-Aside-Btn');
-    await browser('press', 'Enter');
-    assert.equal((await mode()).collapsed, true);
-    await browser('press', 'Enter');
-    assert.equal((await mode()).collapsed, false);
-    await click('.Blog-Aside-Btn');
-    assert.equal((await mode()).collapsed, true);
     // Exiting restores the normal expanded state from before entering fullscreen.
     await click('button.FullWinBtn');
     assert.deepEqual(await mode(), { full: false, collapsed: false, pressed: 'false' });
-    // A previously collapsed normal directory should remain collapsed on return.
-    await click('.Blog-Aside-Btn');
-    await click('button.FullWinBtn');
-    assert.deepEqual(await mode(), { full: true, collapsed: true, pressed: 'true' });
-    await click('button.FullWinBtn');
-    assert.deepEqual(await mode(), { full: false, collapsed: true, pressed: 'false' });
     await browser('open', base + articlePath + '?from=rss');
     await waitFor('document.documentElement.classList.contains("wiki-fullwin")');
-    assert.equal(await visible('.Blog-Aside-Btn'), true);
+    assert.equal(await browser('eval', '!!document.querySelector(".Blog-Aside-Btn")'), false);
     assert.equal((await mode()).collapsed, true);
-    await click('.Blog-Aside-Btn');
-    assert.equal(await visible('.Blog-Aside-Content'), true);
     // Resizing closes the desktop directory; mobile keeps its floating opener.
     await browser('set', 'viewport', '390', '844');
     await waitFor('getComputedStyle(document.querySelector(".Blog-Aside")).display === "none"');
@@ -97,20 +77,18 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     await click('.AniBtn');
     assert.equal(await visible('.Blog-Aside-Content'), true);
     assert.equal(await browser('eval', 'Math.round(document.querySelector(".Blog-Aside").getBoundingClientRect().width)'), 390);
-    // Native static HTML has the same collapsed handle, before React loads.
+    // Desktop static RSS has no handle; mobile retains its native directory opener.
     await browser('set', 'viewport', '1440', '1000');
     await browser('open', base + '/static.html?from=rss');
-    assert.equal(await visible('.ssr-directory-toggle'), true);
+    assert.equal(await visible('.ssr-directory-toggle'), false);
     assert.equal(await browser('eval', 'getComputedStyle(document.querySelector(".ssr-wiki-menu > nav")).display'), 'none');
-    await click('.ssr-directory-toggle');
-    assert.equal(await visible('.ssr-wiki-menu > nav'), true);
-    assert.equal(await browser('eval', 'Math.round(document.querySelector(".ssr-wiki-content").getBoundingClientRect().width)'), 1008);
+    assert.equal(await browser('eval', 'Math.round(document.querySelector(".ssr-wiki-content").getBoundingClientRect().width)'), 1440);
     await browser('set', 'viewport', '390', '844');
     await browser('open', base + '/static.html?from=rss');
     assert.equal(await visible('.ssr-directory-toggle'), true);
     await click('.ssr-directory-toggle');
     assert.equal(await visible('.ssr-wiki-menu > nav'), true);
-    console.log('PASS: fullscreen collapsed handle, expand/collapse layout, exit restoration, RSS, mobile resize/menu, native static directory');
+    console.log('PASS: no desktop handle, fullscreen/RSS full-width layout, exit restoration, mobile resize/menu, native mobile directory');
   } finally {
     await browser('close').catch(() => {});
     if (server) await new Promise(resolve => server.close(resolve));
