@@ -5,7 +5,7 @@ const wikiDesignStyle = `
 html[data-wiki-design="reading"] {
   --wiki-canvas:#fff; --wiki-soft:#fafaf9; --wiki-panel:#f4f3f2;
   --wiki-ink:#1c1917; --wiki-muted:#57534d; --wiki-subtle:#79716b;
-  --wiki-line:#efeeed; --wiki-border:#dddddb; --wiki-accent:#fe551b;
+  --wiki-line:#efeeed; --wiki-border:#dddddb; --wiki-accent:#fe551b; --wiki-accent-text:#c2410c;
   --wiki-tint:#fff6f3; --wiki-on-ink:#fff; --wiki-input-fill:rgba(28,25,23,.025); --wiki-shadow:0 8px 32px #1c191712;
   --wiki-nav-height:48px;
   background:var(--wiki-canvas); color:var(--wiki-ink);
@@ -16,7 +16,7 @@ html[data-wiki-design="reading"] {
 html[data-wiki-design="reading"][data-wiki-theme="dark"] {
   --wiki-canvas:#191817; --wiki-soft:#201f1d; --wiki-panel:#2a2825;
   --wiki-ink:#f5f5f4; --wiki-muted:#d6d3d1; --wiki-subtle:#a8a29e;
-  --wiki-line:#34312e; --wiki-border:#49443f; --wiki-accent:#ff926b;
+  --wiki-line:#34312e; --wiki-border:#49443f; --wiki-accent:#ff926b; --wiki-accent-text:#ff926b;
   --wiki-tint:#35251e; --wiki-on-ink:#1c1917; --wiki-input-fill:rgba(245,245,244,.035); --wiki-shadow:0 8px 32px #0003;
 }
 html[data-wiki-design="reading"] body,
@@ -188,7 +188,7 @@ html[data-wiki-design="reading"] :is(.footer-wiki,.ssr-footer) .sitebottom-links
 }
 html[data-wiki-design="reading"] :is(.footer-wiki,.ssr-footer) .container { gap:32px; }
 html[data-wiki-design="reading"] :is(.footer-wiki,.ssr-footer) .sitebottom-block-title {
-  color:var(--wiki-accent); font-size:12px; line-height:1.5; letter-spacing:.04em; font-weight:500;
+  color:var(--wiki-accent-text); font-size:12px; line-height:1.5; letter-spacing:.04em; font-weight:500;
 }
 html[data-wiki-design="reading"] :is(.footer-wiki,.ssr-footer) .sitebottom-block-list-item-link {
   color:var(--wiki-muted); font-size:14px; line-height:2; text-decoration:none;
@@ -308,5 +308,7 @@ html[data-wiki-design="reading"] .AniBtn[aria-expanded="true"] .AniBtn-Glyph pat
 /* Keep table margins outside the scroll wrapper so adjacent margins still collapse. */
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap { margin:24px 0; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap table { margin:0; }
+
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Blog-Tree-Root { list-style:none; margin:0; padding:0; }
 `;
 module.exports = { wikiDesignStyle };

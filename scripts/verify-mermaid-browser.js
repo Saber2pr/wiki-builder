@@ -27,6 +27,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     buildSite({ after() {} }, {
       'README.md': '## 按需渲染\n\n' + '普通正文。\n\n'.repeat(80) + '```mermaid\nflowchart LR\n A[输入] --> B[输出]\n```\n',
       '普通.md': '## 无图页面\n\n只包含普通文字。\n',
+      '临近视口.md': '<div style="height:calc(100vh - 60px)"></div>\n\n```mermaid\nflowchart LR\n A[进入视口] --> B[开始绘制]\n```\n',
       '图表.md': '```mermaid\nflowchart LR\n A[输入] --> B[输出]\n```\n\n```mermaid\nsequenceDiagram\n participant 用户\n participant 系统\n 用户->>系统: 请求\n 系统-->>用户: 响应\n```\n\n```mermaid\ninvalid diagram\n```\n\n```mermaid\nflowchart TD\n A[队列继续] --> B[完成]\n```\n',
       '公式.md': '$$x^2 + y^2 = z^2$$\n\n```mermaid\nflowchart LR\n A[公式] --> B[图表]\n```\n',
     }, { lang: 'zh', title: 'Mermaid integration' });
@@ -50,6 +51,13 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     await browser('open', article('普通'));
     const plainScripts = await browser('eval', 'performance.getEntriesByType("resource").filter(e=>e.initiatorType==="script"&&e.name.includes("/release/")).map(e=>new URL(e.name).pathname)');
     assert.deepEqual(plainScripts.sort(), initial.sort(), 'Plain page must load only the initial JS set');
+    await browser('open', article('临近视口'));
+    await waitFor('document.querySelector(".WikiMermaid") && !document.getElementById("root-pre")');
+    const near = await browser('eval', 'document.querySelector(".WikiMermaid").getBoundingClientRect().top - innerHeight');
+    assert.ok(near > 0 && near < 200, 'Fixture must be just below the viewport');
+    assert.equal(await browser('eval', 'performance.getEntriesByType("resource").some(e=>e.name.includes("wiki-mermaid"))'), false, 'A near but invisible diagram must not load its engine');
+    await browser('eval', 'document.querySelector(".WikiMermaid").scrollIntoView()');
+    await waitFor('document.querySelector("code.language-mermaid").dataset.wikiMermaid === "true"');
     await browser('open', base + '/');
     await waitFor('document.querySelector(".WikiMermaid") && !document.getElementById("root-pre")');
     assert.equal(await browser('eval', 'performance.getEntriesByType("resource").some(e=>e.name.includes("wiki-mermaid"))'), false);
