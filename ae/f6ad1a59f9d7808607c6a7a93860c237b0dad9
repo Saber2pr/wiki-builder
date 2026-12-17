@@ -1,0 +1,39 @@
+rss.js
+  s_1cae13d6ddc4e7::t_214f77a19db8c2 3,44
+recent-articles.js
+  s_1cae13d6ddc4e7::t_214f77a19db8c2 1-21
+test/action-bundle.test.js
+  s_1cae13d6ddc4e7::t_31b1cfd5530ace 37,55-58
+scripts/verify-recent-list-browser.js
+  s_1cae13d6ddc4e7::t_31b1cfd5530ace 1-87
+dist/index.js
+  s_1cae13d6ddc4e7::t_31b1cfd5530ace 50386-50411,50661,50702,60875,60951,61054-61064,61130,61607
+  s_1cae13d6ddc4e7::t_533d7cd4245977 50384-50385
+index.js
+  s_1cae13d6ddc4e7::t_214f77a19db8c2 8,187-196,740
+  s_1cae13d6ddc4e7::t_82d68a68e1d9b1 84,197,263
+action.yml
+  s_1cae13d6ddc4e7::t_214f77a19db8c2 18-19
+  s_1cae13d6ddc4e7::t_82d68a68e1d9b1 17,20
+test/recent-list.test.js
+  s_1cae13d6ddc4e7::t_6121217d03e900 1-87
+README.md
+  s_1cae13d6ddc4e7::t_31b1cfd5530ace 219,323-333
+  s_1cae13d6ddc4e7::t_de93895567aa87 334-341
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aef6ad1a59f9d7808607c6a7a93860c237b0dad9",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
