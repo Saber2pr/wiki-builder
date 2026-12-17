@@ -332,10 +332,12 @@ Links use normal article routes with the configured basename, without `from=rss`
 
 The builder writes the list into static HTML and the existing `window.__blog` payload. The wiki frontend reuses the original body DOM on ordinary pages, so the list does not wait for a network request or a second client-side append. The original homepage Markdown and SEO description remain unchanged. Math/legacy renderer fallbacks receive the expanded content as well.
 
+The recent section follows the [GitBook design analysis](DESIGN.md): a 20px medium heading, 16px article links, subtle separators and full-row touch targets. Links have no bullets or highlighted background; arrows provide a quiet affordance with an orange hover/focus accent. The same inline CSS covers static HTML, React takeover and the math fallback in both themes, using system fonts without additional requests. These styles are scoped to the generated recent section and do not restyle article Markdown or navigation.
+
 Opt-in browser verification with the current wiki template:
 
 ```sh
 WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-recent-list-browser.js
 ```
 
-It checks the static list, original DOM identity and geometry through takeover on ordinary pages, continuously present items on painted frames (including math fallback), desktop/mobile layouts and normal article navigation.
+It checks the static list, original DOM identity and geometry through takeover on ordinary pages, continuously present items on painted frames (including math fallback), computed styles in both themes, long-title wrapping at desktop/mobile widths and normal article navigation. Set `WIKI_REVIEW_SCREENSHOTS=/absolute/output/path` to save preview screenshots.
