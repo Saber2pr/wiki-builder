@@ -46,3 +46,5 @@ node /Users/muhai/github/wiki-builder/scripts/verify-navigation-browser.js
 修复只涉及 wiki 模板运行时代码；builder 的 Action 实现与 dist 无变化，v0.0.125 可配合修复后的模板使用。
 
 第二轮复查修复 RSS/相同阅读查询跨文章的状态复用：手动退出全屏后访问另一篇同样带 from=rss（或 plain-blog）的文章，按新页面入口重新进入阅读模式；同一文章内的锚点变化保留用户手动退出的选择。浏览器集成新增连续两篇相同查询、手动退出再进入的断言，检查 class 与按钮 aria-pressed 一致。
+
+反向检查同时覆盖已处于阅读模式时切换 plain-blog / plain-menu-blog / RSS：统一按新入口同步全屏 class、菜单显隐与按钮状态，避免仅因 API 已是全屏就漏掉模式切换。RSS 与 plain-blog 优先使用无菜单阅读；standalone 保留原参数处理。
