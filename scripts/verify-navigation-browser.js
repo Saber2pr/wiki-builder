@@ -22,7 +22,14 @@ const exec = promisify(execFile);
     return result.data.result;
   };
   const evaluate = source => browser('eval', source);
-  const wait = source => evaluate(`(async()=>{const end=Date.now()+12000;while(!(${source})){if(Date.now()>end)throw Error('Timed out: '+${JSON.stringify(source)});await new Promise(r=>setTimeout(r,40))}return true})()`);
+  const wait = async source => {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try { return await evaluate(`(async()=>{const end=Date.now()+12000;while(!(${source})){if(Date.now()>end)throw Error('Timed out: '+${JSON.stringify(source)});await new Promise(r=>setTimeout(r,40))}return true})()`); }
+      catch (error) {
+        if (attempt === 2 || !/navigated|context.*destroyed|Cannot find context/i.test(error.stdout || error.message)) throw error;
+      }
+    }
+  };
   try {
     const long = '\n\n' + '连续阅读测试正文。\n\n'.repeat(100);
     buildSite({ after() {} }, {
@@ -40,10 +47,14 @@ const exec = promisify(execFile);
     server = http.createServer((req, res) => {
       const url = new URL(req.url, 'http://localhost');
       if (req.headers['sec-fetch-dest'] === 'document') documents++;
+      if (url.pathname === '/native.html') { res.writeHead(200, { 'Content-Type': 'text/html' }).end('<html><body>Native destination</body></html>'); return; }
       const relative = decodeURIComponent(url.pathname.replace(/^\/zh(?=\/|$)/, ''));
       let file = path.resolve(root, '.' + relative);
       if (!file.startsWith(root + path.sep) && file !== root) { res.writeHead(403).end(); return; }
-      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, 'index.html');
+      if (fs.existsSync(file) && fs.statSync(file).isDirectory()) {
+        if (!url.pathname.endsWith('/')) { res.writeHead(301, { Location: url.pathname + '/' + url.search }).end(); return; }
+        file = path.join(file, 'index.html');
+      }
       let status = 200;
       if (!fs.existsSync(file)) { file = path.join(root, '404.html'); status = 404; }
       let body = fs.readFileSync(file);
@@ -59,9 +70,9 @@ const exec = promisify(execFile);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const base = `http://127.0.0.1:${server.address().port}`;
-    const go = async href => {
+    const go = async (href, expected = href) => {
       await evaluate(`(()=>{const a=document.createElement('a');a.href=${JSON.stringify(href)};document.body.append(a);a.click();a.remove()})()`);
-      await wait(`location.pathname+location.search+location.hash===${JSON.stringify(href)}`);
+      await wait(`location.pathname+location.search+location.hash===${JSON.stringify(expected)}`);
     };
     await browser('set', 'viewport', '1440', '1000');
     await browser('open', base + '/zh/');
@@ -152,7 +163,31 @@ const exec = promisify(execFile);
     await go(b + '?invalid-data=1'); await wait('!document.getElementById("root-pre")');
     assert.equal(await evaluate('localStorage.getItem("wiki-navigation-injected")'), null);
     assert.equal(documents, 5);
-    console.log('PASS: shared shell, body/SEO/nav/tree, back/forward/scroll/anchors, 404, fullscreen, math, race cancellation, native links, mobile search/drawer, failure/version fallback');
+    const reloadURL = a + '?reload-check=1';
+    await go(reloadURL);
+    const reloadY = await evaluate('(async()=>{scrollTo(0,720);await new Promise(r=>setTimeout(r,80));return scrollY})()');
+    await browser('reload');
+    await wait('!document.getElementById("root-pre") && typeof window.__navigateWiki === "function"');
+    await wait(`Math.abs(scrollY-${reloadY})<3`);
+    await evaluate('(async()=>{dispatchEvent(new Event("wheel"));scrollTo(0,300);await new Promise(r=>setTimeout(r,80));return true})()');
+    await go(b);
+    await browser('reload');
+    await wait('!document.getElementById("root-pre") && typeof window.__navigateWiki === "function"');
+    await browser('back');
+    await wait(`location.pathname===${JSON.stringify(a)}`);
+    await wait('Math.abs(scrollY-300)<3');
+    await go(reloadURL + '#top'); await wait('scrollY===0');
+    await evaluate('(async()=>{dispatchEvent(new Event("wheel"));scrollTo(0,740);await new Promise(r=>setTimeout(r,100));return true})()');
+    await go('/native.html');
+    await browser('back');
+    await wait(`location.pathname===${JSON.stringify(a)} && typeof window.__navigateWiki==='function'`);
+    await wait('Math.abs(scrollY-740)<3');
+    await evaluate('window.navigationSentinel=true');
+    await go(a.slice(0, -1) + '?canonical=1', a + '?canonical=1');
+    await wait('!document.getElementById("root-pre") && typeof window.__navigateWiki === "function"');
+    assert.equal(await evaluate('window.navigationSentinel===undefined'), true);
+    assert.equal(await evaluate('location.pathname'), a);
+    console.log('PASS: shared shell, body/SEO/nav/tree, back/forward/scroll/anchors, 404, fullscreen, math, race cancellation, native links, mobile search/drawer, failure/version fallback, reload/native-return scroll, #top and canonical redirects');
   } catch (error) {
     console.error(await evaluate(`JSON.stringify({url:location.href,scrollY,full:document.documentElement.className,drawer:document.querySelector('.WikiNav-Drawer')?.getBoundingClientRect().toJSON(),header:document.querySelector('header')?.getBoundingClientRect().toJSON(),htmlStyle:document.documentElement.getAttribute('style'),bodyStyle:document.body.getAttribute('style'),button:document.querySelector('.WikiNav-DrawerToggle')?.outerHTML,links:[...document.querySelectorAll('.WikiNav-Drawer a')].map(a=>({href:a.getAttribute('href'),rect:a.getBoundingClientRect().toJSON()}))})`).catch(() => 'diagnostic unavailable'));
     throw error;

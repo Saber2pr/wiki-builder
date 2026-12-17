@@ -38,3 +38,9 @@ node /Users/muhai/github/wiki-builder/scripts/verify-navigation-browser.js
 24 项 wiki 测试、37 项 builder 测试与隔离 dist 验证通过。wiki 和 standalone 生产构建通过；standalone 保留既有两项体积提示。客户端导航浏览器验证通过，正常连续切页只加载一个 document；另外验证原节点接管、代码高亮/复制/表格、Mermaid/公式、主题、全屏与移动目录。
 
 模板首屏四个 JS 的独立 gzip 合计从 84,203B 到 87,516B，增加约 3.2KiB；没有引入新的路由库。该数据是构建体积对照，不是线上 Lighthouse 成绩。
+
+## 发布前复查（2026-12-17）
+
+补充检查发现并修复三个边界：刷新/原生导航返回缺少离页坐标保存，#top 无匹配元素时未回到页顶，以及接管补斜杠重定向后保留旧地址。现在 pagehide 保存坐标并释放恢复任务，标签页 sessionStorage 有界保存最近 100 条离页坐标，重新挂载与 BFCache 返回恢复位置，带时间标记防止旧坐标覆盖新历史；目录定位只滚动侧栏，避免副作用拉动正文；#top 仍优先匹配实际元素；所有服务器重定向交给原生导航，保证地址与相对资源基准一致。浏览器集成脚本新增这些回归场景。
+
+修复只涉及 wiki 模板运行时代码；builder 的 Action 实现与 dist 无变化，v0.0.125 可配合修复后的模板使用。
