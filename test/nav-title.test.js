@@ -67,7 +67,7 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   assert.match(home, /href="\/demo\/empty\/[^\"]+\/">empty<\/a>/);
 
   const globals = { window: {} };
-  const script = home.match(/<script>([\s\S]*?)<\/script>/)[1];
+  const script = home.match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1];
   vm.runInNewContext(script, globals);
   assert.equal(globals.window.__navTitles.guides, title);
   assert.equal(globals.window.__navTitles.empty, undefined);
@@ -80,7 +80,7 @@ test("navTitle changes menu labels while nav keeps paths and grouping", (t) => {
   ]) {
     const page = readPage(nav, name);
     const pageGlobals = { window: {} };
-    vm.runInNewContext(page.match(/<script>([\s\S]*?)<\/script>/)[1], pageGlobals);
+    vm.runInNewContext(page.match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1], pageGlobals);
     assert.equal(JSON.stringify(pageGlobals.window.__navFirst), expectedNavFirst,
       `${nav}/${name} must include every navigation group's entry, even groups rendered later`);
     for (const group of globals.window.__navlist) {

@@ -215,6 +215,14 @@ async function main() {
     await fs.writeFile("./wiki", wikiMd5);
   }
 
+  // Shared shell identity: mixed deployments/configurations use a normal navigation.
+  const navigationSite = md5(JSON.stringify({
+    template, readingStyle, bottomLinksStyle, wikiMd5, navList, navFirst, navTitles, homeId, homeFile, homeMeta, copyrightYear, bottomLinks, timeMap,
+    basename, cname, gaId, gaAdId, gaAdsSlotHtml, iconUrl, headHtml, backgroundImage,
+    i18nConfig, expandAllMenu, buttomlinksUri, copyrightName, giscusConfig,
+    params_title, params_keywords, params_description, showRecentList, siteLanguage,
+  }));
+
   const createHtml = (
     title,
     content,
@@ -293,6 +301,7 @@ async function main() {
       .replace(
         "<head>",
         `<head>
+    <meta name="wiki-navigation" content="1:${navigationSite}">
     <title>${escapeHtml(documentTitle)}</title>
     <meta name="description" content="${escapeHtml(seoDescription)}">
     ${pageMeta.keywords || params_keywords ? `<meta name="keywords" content="${escapeHtml(pageMeta.keywords || params_keywords)}">` : ""}
@@ -620,7 +629,7 @@ async function main() {
       }
     ${readingStyle}
     </style>
-    <script>
+    <script id="wiki-page-bootstrap">
     try {
       const theme = new URLSearchParams(location.search).get('theme') || localStorage.getItem('theme');
       if (theme === 'dark' || theme === 'light') document.documentElement.dataset.wikiTheme = theme;

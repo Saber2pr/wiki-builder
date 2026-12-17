@@ -48,7 +48,7 @@ test('generated footer and React snapshot agree, and only RSS articles set the e
     const html = fs.readFileSync(path.join(root,name),'utf8');
     assert.match(html, /<footer class="footer ssr-footer">[^]*?href="https:\/\/example.com\/zh\/feed.xml"/);
     assert.match(html, /window\.__bottomLinks = JSON\.parse\(/);
-    const script = html.match(/<script>([^]*?)<\/script>/)[1];
+    const script = html.match(/<script id="wiki-page-bootstrap">([^]*?)<\/script>/)[1];
     for (const query of ['?from=rss','?from=other','?x=from%3Drss']) {
       const classes = new Set();
       const globals = { window:{}, URLSearchParams, location:{search:query}, document:{documentElement:{classList:{add:value=>classes.add(value)}}} };

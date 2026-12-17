@@ -19,7 +19,7 @@ test("numeric order sorts nav tabs before unordered groups with stable tie-break
 
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const globals = { window: {} };
-  vm.runInNewContext(home.match(/<script>([\s\S]*?)<\/script>/)[1], globals);
+  vm.runInNewContext(home.match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1], globals);
   assert.deepEqual(
     Array.from(globals.window.__navlist),
     ["life", "ai", "beta", "essays", "alpha", "zeta"],

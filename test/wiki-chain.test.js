@@ -41,7 +41,7 @@ test("wiki output keeps duplicate names, nested paths, SEO and injected data cor
   const read = (nav, source) => fs.readFileSync(path.join(root, nav, getPathMd5Id(`/blog/${source}`), "index.html"), "utf8");
   const globals = html => {
     const scope = { window: {} };
-    vm.runInNewContext(html.match(/<script>([\s\S]*?)<\/script>/)[1], scope);
+    vm.runInNewContext(html.match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1], scope);
     assert.equal(scope.changed, undefined);
     return scope.window;
   };
