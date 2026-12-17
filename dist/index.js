@@ -51271,6 +51271,11 @@ html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap 
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap table { margin:0; }
 
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Blog-Tree-Root { list-style:none; margin:0; padding:0; }
+
+/* Prevent touch browsers from zooming when the search field receives focus. */
+@media (max-width:740px), (pointer:coarse) {
+  html[data-wiki-design="reading"] .SearchInput-Input { font-size:16px; }
+}
 `;
 module.exports = { wikiDesignStyle };
 
