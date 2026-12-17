@@ -157,6 +157,9 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Wiki-Date,.ssr-content-dat
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside,.ssr-wiki-menu) {
   top:48px; height:calc(100dvh - 48px); background:var(--wiki-soft); border-color:var(--wiki-line); right:0;
 }
+/* Hide the directory scrollbar while retaining native scrolling and its bounds. */
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside,.ssr-wiki-menu,.ssr-wiki-menu > nav) { scrollbar-width:none; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside,.ssr-wiki-menu,.ssr-wiki-menu > nav)::-webkit-scrollbar { display:none; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside-Content { margin:40px 24px 96px; }
 html[data-wiki-design="reading"] .ssr-wiki-menu > nav { margin:40px 24px 96px !important; }
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A,.ssr-wiki-menu .ssr-a) {
