@@ -228,11 +228,11 @@ html[data-wiki-design="reading"].wiki-rss-reading .ssr-content-title { margin-to
   html[data-wiki-design="reading"] .ssr-wiki .ssr-content-title { margin-top:80px; }
   html[data-wiki-design="reading"] .ssr-wiki .ssr-wiki-menu { top:auto; height:0; }
   html[data-wiki-design="reading"] .ssr-wiki-menu > nav {
-    top:48px; margin:0 !important; padding:24px 16px calc(100px + env(safe-area-inset-bottom,0px));
+    top:48px; margin:0 !important; padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px));
     background:var(--wiki-soft); border-color:var(--wiki-line);
   }
-  html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside { padding-top:48px; height:100dvh; }
-  html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside-Content { margin:24px 16px 100px; }
+  html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside { top:48px; padding-top:0; height:calc(100dvh - 48px); box-sizing:border-box; }
+  html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside-Content { margin:16px 16px 100px; }
   html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content > pre { margin:24px 0 !important; border-radius:12px !important; }
   html[data-wiki-design="reading"] .SearchInput { padding:0 4px; }
   html[data-wiki-design="reading"] .SearchInput-List:not(:empty) { left:16px; right:16px; width:auto; }
@@ -294,5 +294,19 @@ html[data-wiki-design="reading"] .AniBtn-Glyph { display:block; flex:none; }
 @media(min-width:741px) {
   html[data-wiki-design="reading"].wiki-rss-reading .ssr-wiki-menu { display:none; }
 }
+
+/* Rotate each chevron around its own center, without swapping their positions. */
+html[data-wiki-design="reading"] .AniBtn-Glyph path {
+  transform-box:fill-box; transform-origin:center; transform:rotate(0deg);
+  transition:transform .2s ease;
+}
+html[data-wiki-design="reading"] .AniBtn[aria-expanded="true"] .AniBtn-Glyph path { transform:rotate(180deg); }
+@media(prefers-reduced-motion:reduce) {
+  html[data-wiki-design="reading"] .AniBtn-Glyph path { transition:none; }
+}
+
+/* Keep table margins outside the scroll wrapper so adjacent margins still collapse. */
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap { margin:24px 0; }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Main-Content .blog_table_wrap table { margin:0; }
 `;
 module.exports = { wikiDesignStyle };

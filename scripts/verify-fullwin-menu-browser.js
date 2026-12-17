@@ -88,7 +88,34 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     assert.equal(await visible('.ssr-directory-toggle'), true);
     await click('.ssr-directory-toggle');
     assert.equal(await visible('.ssr-wiki-menu > nav'), true);
-    console.log('PASS: no desktop handle, fullscreen/RSS full-width layout, exit restoration, mobile resize/menu, native mobile directory');
+    assert.equal(await browser('eval', 'getComputedStyle(document.querySelector(".ssr-wiki-menu > nav")).paddingTop'), '16px');
+    // The normal mobile panel starts below the header without a second header gap.
+    await browser('open', base + articlePath);
+    await waitFor('!document.getElementById("root-pre")');
+    const sampleMotion = () => browser('eval', `new Promise(resolve => {
+      const button=document.querySelector('.AniBtn');
+      const path=button.querySelector('path');
+      const values=[];const start=performance.now();
+      function sample(){values.push(getComputedStyle(path).transform);if(performance.now()-start<300)requestAnimationFrame(sample);else resolve([...new Set(values)])}
+      button.click();requestAnimationFrame(sample);
+    })`);
+    const opening = await sampleMotion();
+    assert.ok(opening.length > 2, 'Opening must animate through intermediate transforms');
+    assert.equal(await browser('eval', 'document.querySelector(".AniBtn").getAttribute("aria-expanded")'), 'true');
+    const panel = await browser('eval', `(() => {
+      const aside=document.querySelector('.Blog-Aside');
+      const content=document.querySelector('.Blog-Aside-Content');
+      return {padding:getComputedStyle(aside).paddingTop,gap:content.getBoundingClientRect().top-aside.getBoundingClientRect().top};
+    })()`);
+    assert.equal(panel.padding, '0px');
+    assert.ok(Math.abs(panel.gap - 16) < .5);
+    const closing = await sampleMotion();
+    assert.ok(closing.length > 2, 'Closing must animate through intermediate transforms');
+    assert.equal(await browser('eval', 'document.querySelector(".AniBtn").getAttribute("aria-expanded")'), 'false');
+    await browser('set', 'media', 'light', 'reduced-motion');
+    assert.equal(await browser('eval', 'getComputedStyle(document.querySelector(".AniBtn-Glyph path")).transitionDuration'), '0s');
+    assert.equal((await sampleMotion()).length, 1, 'Reduced motion switches without intermediate transforms');
+    console.log('PASS: no desktop handle, fullscreen/RSS layout, mobile/native directory, compact panel spacing, animated chevrons');
   } finally {
     await browser('close').catch(() => {});
     if (server) await new Promise(resolve => server.close(resolve));

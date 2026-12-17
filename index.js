@@ -678,7 +678,7 @@ async function main() {
           ${dateMarkup}
           ${giscusMarkup}
         </${isArticle ? "article" : "section"}>
-        ${gaAdsSlotHtml ? '<div class="ssr-ads-placeholder" aria-hidden="true" style="min-height:280px;margin:0 auto 2rem"></div>' : ""}
+        ${gaAdsSlotHtml ? '<div class="ssr-reading-column"><div class="ssr-ads-placeholder" aria-hidden="true" style="min-height:280px;margin:0 auto 2rem"></div></div>' : ""}
       </main>
       <aside class="ssr-wiki-menu">
         <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">

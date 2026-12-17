@@ -29,7 +29,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
         + '普通文字段落。\n\n'.repeat(80) + '```python\nprint("later")\n```\n',
       '数学.md': '## 数学\n\n$$x^2 + y^2 = z^2$$\n',
       '随笔/测试.md': '---\nnav: essays\nnavTitle: 我的随笔\n---\n随笔内容。\n',
-    }, { lang: 'zh', title: 'Reading integration' });
+    }, { lang: 'zh', title: 'Reading integration', gaAdsSlotHtml: '<div data-test-ad style="height:280px"></div>' });
     let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
     const scripts = [];
     html = html.replace(/<script\b[^>]*src="([^"]+)"[^>]*><\/script>/g, (_, src) => {
@@ -40,6 +40,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
       window.original = document.querySelector('.ssr-content-main p');
       window.originalCode = document.querySelector('.ssr-content-main pre code');
       window.quoteRect = document.querySelector('.ssr-content-main blockquote').getBoundingClientRect().toJSON();
+      window.adRect = document.querySelector('.ssr-ads-placeholder').getBoundingClientRect().toJSON();
       ${JSON.stringify(scripts)}.forEach(src => { const node = document.createElement('script'); node.src = src; node.async = false; document.body.appendChild(node); });
     };</script></body>`);
     fs.writeFileSync(path.join(root, 'delayed.html'), html);
@@ -68,8 +69,18 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     const quote = await browser('eval', `({before:window.quoteRect, after:document.querySelector('blockquote').getBoundingClientRect().toJSON(), font:getComputedStyle(document.querySelector('blockquote')).fontStyle})`);
     assert.equal(quote.font, 'normal');
     for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(quote.before[key] - quote.after[key]) < 1, `quote ${key} moved`);
+    const checkAdAlignment = () => browser('eval', `(() => {
+      const ad=document.querySelector('.WikiAds').getBoundingClientRect();
+      const body=document.querySelector('.Blog-Main-Content').getBoundingClientRect();
+      return Math.abs(ad.x-body.x)<1 && Math.abs(ad.width-body.width)<1;
+    })()`);
+    const ad = await browser('eval', 'document.querySelector(".WikiAds").getBoundingClientRect().toJSON()');
+    const beforeAd = await browser('eval', 'window.adRect');
+    for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(beforeAd[key] - ad[key]) < 1, `ad ${key} moved: ${JSON.stringify({beforeAd,ad})}`);
+    assert.equal(await checkAdAlignment(), true, 'Mobile ad aligns with article');
     await browser('set', 'viewport', '1440', '1000');
     await waitFor('document.querySelector(".Blog-Main").getBoundingClientRect().width < innerWidth * 0.8');
+    assert.equal(await checkAdAlignment(), true, 'Desktop ad aligns with article');
     await browser('set', 'viewport', '390', '844');
     await waitFor('Math.abs(document.querySelector(".Blog-Main").getBoundingClientRect().width - innerWidth) < 1');
     assert.equal(await browser('eval', 'document.documentElement.scrollWidth <= innerWidth'), true);
@@ -84,13 +95,14 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     assert.match(await browser('eval', 'document.querySelector(".Blog-Main-Content").textContent'), /随笔内容/);
     await browser('open', base + '/essays/' + getPathMd5Id('/blog/随笔/测试.md') + '/?from=rss');
     await waitFor('document.documentElement.classList.contains("wiki-rss-reading") && !document.getElementById("root-pre")');
+    assert.equal(await checkAdAlignment(), true, 'RSS ad aligns with article');
     await browser('open', base + '/?theme=dark');
     await waitFor('document.documentElement.dataset.wikiTheme === "dark" && !document.getElementById("root-pre")');
     assert.equal(await browser('eval', 'getComputedStyle(document.querySelector("blockquote")).backgroundColor'), 'rgb(32, 31, 29)');
     await browser('open', base + '/404.html');
     await waitFor('!document.getElementById("root-pre") && document.querySelector("main")');
     assert.match(await browser('eval', 'document.querySelector("main").textContent'), /404/);
-    console.log('PASS: node identity, deferred highlighting, copy, tables, math, nav, 404, resize, static/React geometry, dark palette');
+    console.log('PASS: node identity, deferred highlighting, copy, tables, math, nav, 404, resize, static/React geometry, ad alignment, dark palette');
   } finally {
     await browser('close').catch(() => {});
     if (server) await new Promise(resolve => server.close(resolve));
