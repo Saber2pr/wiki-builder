@@ -38,6 +38,20 @@ homepage/menu articles. Other root Markdown files are included as articles.
 
 When CI is built, it will be compiled into HTML static files, which is SEO friendly.
 
+### Client navigation
+
+With the matching wiki template, ordinary links within the current blog switch
+pages without reloading the document. The builder still emits complete HTML for
+first visits, direct links and search engines. The shared header/footer remain
+mounted while article content, navigation, metadata and language update.
+
+Back/forward navigation restores scroll positions; fragments, search results,
+mobile menus, fullscreen and RSS reading mode remain supported. External links,
+modified clicks, downloads and language-site changes keep normal browser behavior.
+Network failures, incompatible templates/configuration and custom articles that
+require inline scripts or event handlers fall back to full page navigation.
+Use `data-wiki-reload` on an anchor to explicitly request a full navigation.
+
 ### Navigation metadata
 
 Add front matter at the start of a Markdown file:

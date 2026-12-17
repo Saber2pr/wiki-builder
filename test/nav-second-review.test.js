@@ -28,7 +28,7 @@ test("numeric navs, blog-named source folders and real root folders retain their
   }, { basename: "/zh", home: "Home:示例.md", cname: "example.com" });
   const read = (nav, source) => fs.readFileSync(path.join(root, nav, getPathMd5Id(`/blog/${source}`), "index.html"), "utf8");
   const state = {};
-  vm.runInNewContext(read("2026", "my-blog/文章.md").match(/<script>([\s\S]*?)<\/script>/)[1], { window: state });
+  vm.runInNewContext(read("2026", "my-blog/文章.md").match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1], { window: state });
   const row = state.__wiki.split("\n").find(line => line.trim().startsWith("文章:"));
   assert.deepEqual(parseWikiLeaf(row.trim()), { name: "文章", href: getPathMd5Id("/blog/my-blog/文章.md"), nav: "2026" });
   assert.ok(read("2026", "my-blog/文章.md").includes(`/zh/2026/${getPathMd5Id("/blog/my-blog/文章.md")}/`));

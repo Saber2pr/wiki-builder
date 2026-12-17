@@ -12,7 +12,7 @@ const listFrom = html => html.match(/<ul class="wiki-recent-list">[^]*?<\/ul>/)?
 const hrefs = html => [...html.matchAll(/<a href="([^"]+)">/g)].map(match => match[1]);
 const globals = html => {
   const context = { window: {} };
-  vm.runInNewContext(html.match(/<script>([^]*?)<\/script>/)[1], context);
+  vm.runInNewContext(html.match(/<script id="wiki-page-bootstrap">([^]*?)<\/script>/)[1], context);
   return context.window;
 };
 

@@ -37,7 +37,7 @@ test("Giscus config renders one article-only comments placeholder after dates", 
   assert.equal((article.match(/class="ssr-giscus"/g) || []).length, 1);
   assert.ok(article.indexOf('<div class="ssr-content-main">') < article.indexOf('class="ssr-giscus"'));
   const scope = { window: {} };
-  vm.runInNewContext(article.match(/<script>([\s\S]*?)<\/script>/)[1], scope);
+  vm.runInNewContext(article.match(/<script id="wiki-page-bootstrap">([\s\S]*?)<\/script>/)[1], scope);
   assert.equal(scope.window.__giscusConfig.repo, "Saber2pr/zh");
   assert.equal(scope.window.__giscusConfig.category, "Announcements");
 
