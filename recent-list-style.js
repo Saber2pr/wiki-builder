@@ -1,4 +1,4 @@
-// GitBook tokens exported by getdesign.md; see DESIGN.md for the source analysis.
+// Shared recent-article typography and colors.
 // Scope to builder-owned markup. The same inline rules survive React takeover,
 // including the lazy Markdown fallback, without a font or stylesheet request.
 const recentListStyle = `

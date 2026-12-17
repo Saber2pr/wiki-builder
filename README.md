@@ -313,13 +313,13 @@ WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/
 
 ### Fullscreen directory
 
-RSS 静态首屏默认折叠目录并保留入口：桌面右侧边缘的原生开关可展开 30% 目录，同时正文使用 70%；收起后恢复全宽。手机保留浮动目录开关。React 接管后沿用同样的默认状态，手动全屏也保留目录入口；退出恢复进入前的折叠状态。
+普通桌面页面显示右侧目录，不再提供侧边折叠按钮。全屏和 RSS 阅读使用完整正文宽度并隐藏桌面目录；手机仍保留圆形目录开关。静态 HTML 与 React 接管后的布局一致，退出全屏后恢复普通目录。
 
 ```sh
 WIKI_TEMPLATE_TAR=/absolute/path/to/wiki/build/wiki-release.tar.gz node scripts/verify-fullwin-menu-browser.js
 ```
 
-该回归检查全屏默认折叠与右侧按钮、展开/收起布局、键盘操作、退出状态恢复、RSS、移动端尺寸切换和静态 HTML 的原生开关。详见 [全屏目录修复](docs/fullscreen-directory.md)。
+该回归检查桌面开关已移除、全屏与 RSS 布局、退出状态恢复、移动端尺寸切换和静态 HTML 的移动端原生开关。整站样式与本地预览见 [阅读样式说明](docs/reading-preview.md)。
 
 
 ### Homepage recent articles
@@ -332,7 +332,7 @@ Links use normal article routes with the configured basename, without `from=rss`
 
 The builder writes the list into static HTML and the existing `window.__blog` payload. The wiki frontend reuses the original body DOM on ordinary pages, so the list does not wait for a network request or a second client-side append. The original homepage Markdown and SEO description remain unchanged. Math/legacy renderer fallbacks receive the expanded content as well.
 
-The recent section follows the [GitBook design analysis](DESIGN.md): a 20px medium heading, 16px article links, subtle separators and full-row touch targets. Links have no bullets or highlighted background; arrows provide a quiet affordance with an orange hover/focus accent. The same inline CSS covers static HTML, React takeover and the math fallback in both themes, using system fonts without additional requests. These styles are scoped to the generated recent section and do not restyle article Markdown or navigation.
+The recent section follows the [design reference](DESIGN.md): a 20px medium heading, 16px article links, subtle separators and full-row touch targets. Links have no bullets or highlighted background; arrows provide a quiet affordance with an orange hover/focus accent. The same inline CSS covers static HTML, React takeover and the math fallback in both themes, using system fonts without additional requests. These styles are scoped to the generated recent section and do not restyle article Markdown or navigation.
 
 Opt-in browser verification with the current wiki template:
 

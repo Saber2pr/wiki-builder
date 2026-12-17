@@ -90,7 +90,7 @@ const exec = promisify(execFile);
           if (kind === 'plain') {
             assert.equal(await browser('eval', 'document.querySelector(".wiki-recent-list")===window.originalList'), true);
             const rect = await browser('eval', '({before:window.originalRect,after:document.querySelector(".wiki-recent-list").getBoundingClientRect().toJSON()})');
-            for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(rect.before[key] - rect.after[key]) < 1, `List ${key} moved at ${width}px`);
+            for (const key of ['x', 'y', 'width', 'height']) assert.ok(Math.abs(rect.before[key] - rect.after[key]) < 1, `List ${key} moved at ${width}px: ${JSON.stringify(rect)}`);
           }
           if (kind === 'plain' && process.env.WIKI_REVIEW_SCREENSHOTS) {
             fs.mkdirSync(process.env.WIKI_REVIEW_SCREENSHOTS, { recursive: true });

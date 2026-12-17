@@ -288,7 +288,7 @@ async function main() {
       .replaceAll(`/__$basename$__`, basename)
       .replace(/<html\b[^>]*>/i, (tag) =>
         tag.replace(/\s+lang\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/ig, "")
-          .replace(/>$/, ` lang="${language}">`),
+          .replace(/>$/, ` data-wiki-design="reading" lang="${language}">`),
       )
       .replace(
         "<head>",

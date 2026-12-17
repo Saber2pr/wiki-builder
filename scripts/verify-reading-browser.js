@@ -86,7 +86,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     await waitFor('document.documentElement.classList.contains("wiki-rss-reading") && !document.getElementById("root-pre")');
     await browser('open', base + '/?theme=dark');
     await waitFor('document.documentElement.dataset.wikiTheme === "dark" && !document.getElementById("root-pre")');
-    assert.equal(await browser('eval', 'getComputedStyle(document.querySelector("blockquote")).backgroundColor'), 'rgb(27, 39, 48)');
+    assert.equal(await browser('eval', 'getComputedStyle(document.querySelector("blockquote")).backgroundColor'), 'rgb(32, 31, 29)');
     await browser('open', base + '/404.html');
     await waitFor('!document.getElementById("root-pre") && document.querySelector("main")');
     assert.match(await browser('eval', 'document.querySelector("main").textContent'), /404/);
