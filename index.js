@@ -20,6 +20,7 @@ const {
 const { createMdGitDatesJson } = require("./get-md-git-times");
 const { parseMdMeta, sanitizeNav, escapeHtml } = require("./parseMdMeta");
 const { resolvePageLanguage } = require("./page-metadata");
+const { createCloudflareConfig, withDeploymentMarker, purgeCloudflareAfterPages } = require("./cloudflare-cache");
 const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = require("./wiki-data");
 
 const converter = new showdown.Converter({ tables: true, tasklists: true, strikethrough: true });
@@ -87,7 +88,18 @@ async function main() {
   const gaAdsTxt = core.getInput("gaAdsTxt");
   const gaAdsSlotHtml = core.getInput("gaAdsSlotHtml");
   const iconUrl = core.getInput("iconUrl");
-  const headHtml = core.getInput("headHtml");
+  const cloudflareInputs = {
+    enabled: core.getInput("cloudflarePurge"),
+    zoneId: core.getInput("cloudflareZoneId"),
+    apiToken: core.getInput("cloudflareApiToken"),
+    githubToken: core.getInput("github_token"),
+    cname, basename,
+  };
+  for (const value of new Set([cloudflareInputs.zoneId, cloudflareInputs.apiToken, cloudflareInputs.githubToken].flatMap(value => [value, value.trim()]).filter(Boolean))) {
+    core.setSecret(value);
+  }
+  const cloudflareConfig = createCloudflareConfig(cloudflareInputs);
+  const headHtml = withDeploymentMarker(core.getInput("headHtml"), cloudflareConfig);
   const backgroundImage = core.getInput("backgroundImage");
   const i18nConfig = core.getInput("i18nConfig");
   const expandAllMenu = core.getInput("expandAllMenu");
@@ -833,6 +845,15 @@ async function main() {
   const staged = String(execSync("git diff --cached --name-only", { encoding: "utf8" })).trim();
   if (staged) execSync(`git commit . -m 'chore: deploy wiki'`);
   execSync(`git push origin -u -f master:gh-pages`);
+  if (cloudflareConfig) {
+    const sha = String(execSync("git rev-parse HEAD", { encoding: "utf8" })).trim();
+    const result = await purgeCloudflareAfterPages(cloudflareConfig, sha, { log: message => core.info(message) });
+    await core.summary.addHeading("Cloudflare cache", 3).addRaw(
+      result.skipped
+        ? "Superseded deployment: stopped processing; the newer build owns cache invalidation.\n"
+        : `Purge accepted and public build verified.\n\nPages SHA: ${result.sha}\n`,
+    ).write();
+  }
 }
 
 main().catch((error) => core.setFailed(error instanceof Error ? error.message : String(error)));

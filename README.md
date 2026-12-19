@@ -263,6 +263,53 @@ can use different repositories/categories or omit it to disable comments.
 See [Giscus comments](docs/giscus.md) for the complete configuration and
 article-only behavior.
 
+### Optional Cloudflare cache purge
+
+`cloudflarePurge` defaults to `false`. Enable it for a custom domain behind
+Cloudflare when this Action publishes to the repository's legacy `gh-pages`
+Pages source:
+
+```yml
+permissions:
+  contents: write
+  actions: read
+
+# Avoid older builds publishing over newer ones.
+concurrency:
+  group: wiki-builder-deploy
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: Saber2pr/wiki-builder@master
+        with:
+          cname: example.com
+          basename: /zh # omit for the root site
+          cloudflarePurge: true
+          cloudflareZoneId: ${{ secrets.CF_ZONE_ID }}
+          cloudflareApiToken: ${{ secrets.CF_API_TOKEN }}
+```
+
+The Action automatically adds a public build marker, pushes `gh-pages`, waits
+for the matching **actual Pages deployment** to succeed, then verifies the new
+build twice at the GitHub Pages origin before purging the entire Cloudflare
+zone. It verifies the canonical public homepage twice after the purge. Build
+completion or artifact upload alone never authorizes a purge. `github_token`
+defaults to `github.token`; the workflow needs `actions: read` to inspect Pages
+runs. Cloudflare credentials must come from repository Secrets and are never
+included in generated HTML.
+
+Once using a release containing this option, standalone purge workflows,
+scripts and manually injected deployment markers can be removed. See
+[Cloudflare configuration and migration](docs/cloudflare-cache.md) for limits,
+failure behavior and migration details.
+
 ### Packaging the GitHub Action
 
 Build from source with Node.js 22.12 or newer. Run `yarn package` before committing Action changes. This installs dependencies

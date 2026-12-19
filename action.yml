@@ -7,7 +7,18 @@ author: 'saber2pr'
 inputs:
   github_token:
     required: false
+    default: '${{ github.token }}'
     description: 'github token'
+  cloudflarePurge:
+    required: false
+    default: 'false'
+    description: 'Purge Cloudflare only after the matching gh-pages deployment and origin build are verified; requires cname, actions:read and Cloudflare secrets'
+  cloudflareZoneId:
+    required: false
+    description: 'Cloudflare zone ID, supplied through secrets; used only when cloudflarePurge is true'
+  cloudflareApiToken:
+    required: false
+    description: 'Cloudflare API token with Cache Purge permission for the target zone, supplied through secrets'
   basename:
     required: false
     description: 'router basename'

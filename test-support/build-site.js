@@ -4,7 +4,7 @@ const os = require("node:os");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 
-module.exports = (t, files, inputs = {}) => {
+module.exports = (t, files, inputs = {}, { cloudflare = false } = {}) => {
   const root = process.env.WIKI_REVIEW_SITE || fs.mkdtempSync(path.join(os.tmpdir(), "posts-wiki-review-"));
   fs.mkdirSync(root, { recursive: true });
   if (!process.env.WIKI_REVIEW_SITE) t.after(() => fs.rmSync(root, { recursive: true, force: true }));
@@ -30,6 +30,7 @@ module.exports = (t, files, inputs = {}) => {
       if (command.startsWith('tar ') && !process.env.WIKI_TEMPLATE_TAR) return Buffer.from('');
       return exec(command, options);
     };
+    if (${JSON.stringify(cloudflare)}) require(${JSON.stringify(path.resolve(__dirname, 'mock-cloudflare.js'))})(${JSON.stringify(root)});
     if (process.env.WIKI_BUNDLE_ROOT) {
       const Module = require('node:module');
       const path = require('node:path');

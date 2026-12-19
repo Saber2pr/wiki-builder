@@ -67,4 +67,12 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   assert.equal((article.match(/class="ssr-giscus"/g) || []).length, 1);
   assert.match(article, /window.__giscusConfig = \{/);
   assert.ok(html.indexOf('>Second</a>') < html.indexOf('>Unordered</a>'));
+  const cached = buildSite(t, { 'README.md': 'Home', 'article.md': 'Article' }, {
+    cname: 'example.com', basename: '/zh', cloudflarePurge: 'true',
+    cloudflareZoneId: 'd'.repeat(32), cloudflareApiToken: 'test-cloudflare-secret', github_token: 'test-github-secret',
+  }, { cloudflare: true });
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(cached, 'cloudflare-events.json'), 'utf8')), ['push', 'pages-success', 'origin', 'origin', 'purge', 'edge', 'edge']);
+  const cachedHtml = fs.readFileSync(path.join(cached, 'index.html'), 'utf8');
+  assert.match(cachedHtml, /name="wiki-deployment" content="example\/blog:c{40}:123:1"/);
+  assert.doesNotMatch(cachedHtml, /test-cloudflare-secret|test-github-secret/);
 });
