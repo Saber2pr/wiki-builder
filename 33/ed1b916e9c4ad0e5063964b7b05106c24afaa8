@@ -1,0 +1,44 @@
+index.js
+  s_1cae13d6ddc4e7::t_951b77962ef6c9 23,91-97,100-102,848-856
+  s_1cae13d6ddc4e7::t_92a5cc6e43011e 98-99
+README.md
+  s_1cae13d6ddc4e7::t_0273cf987ef7d2 266-312
+docs/cloudflare-cache.md
+  s_1cae13d6ddc4e7::t_0273cf987ef7d2 1-48
+test/cloudflare-action.test.js
+  s_1cae13d6ddc4e7::t_0c146b994fa54c 1-28
+test-support/mock-cloudflare.js
+  s_1cae13d6ddc4e7::t_92a5cc6e43011e 13
+  s_1cae13d6ddc4e7::t_0c146b994fa54c 1-12,14-58
+test/action-bundle.test.js
+  s_1cae13d6ddc4e7::t_92a5cc6e43011e 70-77
+test-support/build-site.js
+  s_1cae13d6ddc4e7::t_0c146b994fa54c 7,33
+cloudflare-cache.js
+  s_1cae13d6ddc4e7::t_d12c75f64e84aa 1-6,42-179,182
+  s_1cae13d6ddc4e7::t_951b77962ef6c9 7-41,180-181
+dist/index.js
+  s_1cae13d6ddc4e7::t_cebe725c27c4f1 86-272,51605-51612,51621-51628,61494,61562-61573,62319-62327
+  s_1cae13d6ddc4e7::t_dba9297a012f4e 84-85
+action.yml
+  s_1cae13d6ddc4e7::t_951b77962ef6c9 10,12-21
+test/cloudflare-cache.test.js
+  s_1cae13d6ddc4e7::t_7ad84b6bbf2589 1-9,12,40-174,192
+  s_1cae13d6ddc4e7::t_bfcd0b8cd56c21 10-11,13-39,175-191
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "33ed1b916e9c4ad0e5063964b7b05106c24afaa8",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
