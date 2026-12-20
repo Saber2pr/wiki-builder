@@ -134,7 +134,7 @@ test("generated HTML separates landmarks and publishes real Git dates", (t) => {
   assert.equal(schema.inLanguage, "zh");
   const feed = fs.readFileSync(path.join(repo, "feed.xml"), "utf8");
   const feedItems = Array.from(feed.matchAll(/<item>[^]*?<\/item>/g), match => match[0]);
-  const itemFor = name => feedItems.find(item => item.includes(`<link>https://example.com/zh/posts/${getPathMd5Id(`/blog/docs/${name}.md`)}/?from=rss</link>`));
+  const itemFor = name => feedItems.find(item => item.includes(`<link>https://example.com/zh/posts/${getPathMd5Id(`/blog/docs/${name}.md`)}/</link>`));
   assert.match(itemFor("新标题"), /<pubDate>Wed, 01 Jan 2020 19:04:05 GMT<\/pubDate>/);
   assert.match(feed, /<lastBuildDate>Thu, 03 Mar 2022 21:06:07 GMT<\/lastBuildDate>/);
   const untrackedItem = itemFor("untracked");
