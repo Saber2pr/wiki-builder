@@ -164,12 +164,9 @@ Site title, description and language reuse existing site/home metadata.
 Without `cname`, feeds and their discovery links are omitted because RSS needs
 absolute site URLs. No additional Action inputs are required.
 
-RSS item `link` URLs include `?from=rss`; the GUID and webpage canonical URL keep
-using the original article URL, so the source parameter does not change item
-identity. With the matching wiki frontend, opening an article with exactly
-`from=rss` starts fullwin reading mode (header/footer hidden, directory initially collapsed with its toggle available),
-including the static first paint. The fullwin button exits back to normal mode;
-home and generated 404 pages ignore this parameter.
+RSS item `link` and GUID use the original article URL, without an automatically
+appended source parameter. Opening an article from a newly generated feed uses
+the normal page view. Existing subscriptions retain the same item identity.
 
 ### Prerendered bottom links
 

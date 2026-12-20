@@ -48,7 +48,10 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   assert.ok(feed.includes(marker));
   assert.match(feed, /&lt;h2/);
   assert.doesNotMatch(feed, /unsafe\(\)/);
-  assert.match(feed, /\?from=rss<\/link>/);
+  assert.doesNotMatch(feed, /[?&]from=rss/);
+  for (const item of feed.matchAll(/<item>[^]*?<\/item>/g)) {
+    assert.equal(item[0].match(/<link>(.*?)<\/link>/)[1], item[0].match(/<guid isPermaLink="true">(.*?)<\/guid>/)[1]);
+  }
   assert.equal(feed, fs.readFileSync(path.join(root, 'rss.xml'), 'utf8'));
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, /<footer class="footer ssr-footer">/);
