@@ -27,7 +27,7 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   const root = buildSite(t, {
     'Home.md': '首页',
     'article.md': '## 正文\n\n' + '完整内容'.repeat(100) + '\n\n' + marker + '\n\n<script>unsafe()</script>',
-    'second/article.md': '---\nnav: second\nnavTitle: Second\norder: 2\n---\n第二组',
+    'second/article.md': '---\nnav: second\nnavTitle: Second\norder: 2\nrss: false\n---\n第二组',
     'unordered/article.md': '---\nnav: unordered\nnavTitle: Unordered\n---\n未排序分组',
     'links.json': JSON.stringify({ 订阅: [{ name: 'RSS', href: '/zh/feed.xml' }] }),
   }, {
@@ -48,6 +48,7 @@ test('the shipped Action builds HTML, full RSS and footer with only dist and Nod
   assert.ok(feed.includes(marker));
   assert.match(feed, /&lt;h2/);
   assert.doesNotMatch(feed, /unsafe\(\)/);
+  assert.doesNotMatch(feed, /第二组/);
   assert.doesNotMatch(feed, /[?&]from=rss/);
   for (const item of feed.matchAll(/<item>[^]*?<\/item>/g)) {
     assert.equal(item[0].match(/<link>(.*?)<\/link>/)[1], item[0].match(/<guid isPermaLink="true">(.*?)<\/guid>/)[1]);

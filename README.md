@@ -168,6 +168,22 @@ RSS item `link` and GUID use the original article URL, without an automatically
 appended source parameter. Opening an article from a newly generated feed uses
 the normal page view. Existing subscriptions retain the same item identity.
 
+To exclude an article from both `rss.xml` and `feed.xml`, set `rss: false` in
+its top front matter:
+
+```md
+---
+title: My article
+rss: false
+---
+Article content
+```
+
+Articles are included by default; `rss: true` also keeps them included. The
+value `false` is case-insensitive. Excluded articles do not count toward the
+50-item feed limit. This setting only controls feed inclusion: the article,
+navigation, homepage recent list and sitemap remain available.
+
 ### Prerendered bottom links
 
 The existing `buttomlinksUri` setting also supplies the static footer. If it
