@@ -89,6 +89,46 @@ test("builder generates both feed names, excludes home/instructions and advertis
 const descriptionHtml = item => item.match(/<description>([^]*?)<\/description>/)[1]
   .replace(/&(lt|gt|quot|amp);/g, (_, name) => ({ lt: '<', gt: '>', quot: '"', amp: '&' })[name]);
 
+test("rss false excludes only feed entries while preserving article routes, recent links and sitemap", t => {
+  const root = buildSite(t, {
+    "README.md": "Home",
+    "excluded.md": "---\ntitle: Excluded\nrss: false\nnav: essays\n---\nExcluded content",
+    "uppercase.md": "---\r\nRSS:  FALSE  \r\n---\r\nUppercase excluded content",
+    "default.md": "Default content",
+    "explicit.md": "---\nrss: true\n---\nExplicit content",
+  }, { cname: "example.com", basename: "/zh", showRecentList: "true" });
+  const feed = fs.readFileSync(path.join(root, "feed.xml"), "utf8");
+  assert.equal(feed, fs.readFileSync(path.join(root, "rss.xml"), "utf8"));
+  assert.equal((feed.match(/<item>/g) || []).length, 2);
+  assert.doesNotMatch(feed, /Excluded content|Uppercase excluded content/);
+  assert.match(feed, /Default content/);
+  assert.match(feed, /Explicit content/);
+  for (const [file, nav] of [["excluded.md", "essays"], ["uppercase.md", "posts"]]) {
+    const id = getPathMd5Id(`/blog/${file}`);
+    const route = `/zh/${nav}/${id}/`;
+    assert.equal(fs.existsSync(path.join(root, nav, id, "index.html")), true);
+    assert.ok(fs.readFileSync(path.join(root, "index.html"), "utf8").includes(`href="${route}"`));
+    assert.ok(fs.readFileSync(path.join(root, "sitemap.xml"), "utf8").includes(route));
+    assert.doesNotMatch(feed, new RegExp(id));
+  }
+});
+
+test("RSS opt-outs do not consume the 50-entry limit and may leave an empty feed", t => {
+  const files = { "README.md": "Home" };
+  for (let n = 0; n < 50; n++) files[`included-${n}.md`] = `Visible article ${n}`;
+  for (let n = 0; n < 3; n++) files[`excluded-${n}.md`] = "---\nrss: false\n---\nExcluded content";
+  const root = buildSite(t, files, { cname: "example.com" });
+  const feed = fs.readFileSync(path.join(root, "rss.xml"), "utf8");
+  assert.equal((feed.match(/<item>/g) || []).length, 50);
+  assert.doesNotMatch(feed, /Excluded content/);
+  for (let n = 0; n < 50; n++) assert.ok(feed.includes(`<title>included-${n}</title>`));
+  const empty = buildSite(t, { "README.md": "Home", "excluded.md": "---\nrss: false\n---\nContent" }, { cname: "example.com" });
+  const emptyFeed = fs.readFileSync(path.join(empty, "rss.xml"), "utf8");
+  assert.match(emptyFeed, /<channel>/);
+  assert.doesNotMatch(emptyFeed, /<item>|lastBuildDate/);
+  assert.equal(emptyFeed, fs.readFileSync(path.join(empty, "feed.xml"), "utf8"));
+});
+
 test("RSS full HTML preserves formatting while removing executable markup and resolving URLs", () => {
   const feed = create([{
     path: "/posts/123/", title: "Full article",

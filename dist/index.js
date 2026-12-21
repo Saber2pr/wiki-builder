@@ -62226,10 +62226,12 @@ async function main() {
     if (file.relPath !== homeFile) {
       const articlePath = `/${file.nav}/${md5Id}/`;
       urls.push({ path: articlePath, lastmod: timeMap[md5Id]?.modified });
-      feedItems.push({
-        ...articleByPath.get(file.relPath),
-        html: renderMarkdown(pageContent, converter).html,
-      });
+      if (file.meta.rss?.toLowerCase() !== "false") {
+        feedItems.push({
+          ...articleByPath.get(file.relPath),
+          html: renderMarkdown(pageContent, converter).html,
+        });
+      }
     }
     mdLinks.push({
       title: parseTitle(pageTitle),
