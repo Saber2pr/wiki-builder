@@ -178,11 +178,10 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A-Active,.ssr-
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) {
   color:var(--wiki-subtle); font-size:12px; font-weight:500; letter-spacing:0; line-height:1.6;
 }
-html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) { border-radius:4px; }
-html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:var(--wiki-panel); color:var(--wiki-ink); outline:none; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:transparent; color:var(--wiki-accent-text); outline:none; }
 html[data-wiki-design="reading"] .ssr-div-name:hover { color:inherit; outline:none; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Btn { color:var(--wiki-subtle); }
-html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside :is(.Ul-Btn:hover,.Tree-Li:has(> .Ul-Name:hover) > .Ul-Btn) { color:var(--wiki-ink); }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside :is(.Ul-Btn:hover,.Tree-Li:has(> .Ul-Name:hover) > .Ul-Btn) { color:var(--wiki-accent-text); }
 html[data-wiki-design="reading"] :is(.ssr-directory-label,.Blog-Wiki .FullWinBtn,.Blog-Wiki .AniBtn,.Blog-Wiki .ScrollToTop) {
   color:var(--wiki-muted); background:var(--wiki-soft); border-color:var(--wiki-border); box-shadow:none;
 }
