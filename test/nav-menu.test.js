@@ -34,3 +34,18 @@ test("meaningful top-level folders and posts directories remain visible", () => 
   const posts = renderWikiMenu("", wiki, "22", "/blog/专题/技术", "posts", "专题").menu;
   assert.match(posts, /ssr-div-name[^>]*>\s*专题/);
 });
+
+test('static folders use native collapsed state matching the React expansion payload', () => {
+  const wiki='首页:0\n技术\n  子目录\n    文章:11\n技术相似\n  其他:22';
+  const home=renderWikiMenu('/zh',wiki,'0','/','posts','posts','0');
+  assert.equal((home.menu.match(/<details\b/g)||[]).length,3);
+  assert.doesNotMatch(home.menu,/<details[^>]+ open/);
+  assert.deepEqual(home.expandDirs,[]);
+  const article=renderWikiMenu('/zh',wiki,'11','/blog/技术/子目录/文章.md','posts','posts','0');
+  assert.deepEqual(new Set(article.expandDirs),new Set(['/blog/技术','/blog/技术/子目录']));
+  assert.doesNotMatch(article.menu,/<details[^>]+data-wiki-path="\/blog\/技术相似"[^>]* open/);
+  const all=renderWikiMenu('/zh',wiki,'0','/','posts','posts','0',true);
+  assert.equal((all.menu.match(/<details[^>]+ open/g)||[]).length,3);
+  assert.equal(all.expandDirs.length,3);
+  assert.ok(home.menu.includes('/zh/posts/11/'));
+});

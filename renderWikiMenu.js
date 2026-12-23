@@ -45,6 +45,7 @@ const renderMenu = (
   md5Id,
   fPath,
   isTreeRoot = false,
+  expandAll = false,
 ) => {
   let isLeaf = !root.children;
 
@@ -65,6 +66,8 @@ const renderMenu = (
           item,
           md5Id,
           fPath,
+          false,
+          expandAll,
         );
         if (!rendered) {
           return "";
@@ -73,7 +76,7 @@ const renderMenu = (
       })
       .filter(Boolean)
       .join("\n");
-    return `<ul class="ssr-ul">${rootInner}</ul>`;
+    return `<ul class="ssr-ul ssr-tree-root" data-wiki-tree="1">${rootInner}</ul>`;
   }
 
   const inner = getArray(root.children)
@@ -83,6 +86,8 @@ const renderMenu = (
         item,
         md5Id,
         fPath,
+        false,
+        expandAll,
       );
       if (!rendered) {
         return "";
@@ -96,21 +101,21 @@ const renderMenu = (
     return "";
   }
 
-  const isExpand = fPath === root.path || fPath.startsWith(`${root.path}/`);
+  const isExpand = expandAll || fPath === root.path || fPath.startsWith(`${root.path}/`);
   if (isExpand) {
     expandDirs.push(root.path);
   }
-  return `<div class="ssr-dir ${isExpand ? "ssr-dir-active" : ""}">
-  <svg class="TreeBtn" viewBox="0 0 926.23699 573.74994" version="1.1" x="0px" y="0px" width="10" height="10" style="transform: rotateX(0deg); transition: transform 0.2s ease 0s;"><g transform="translate(904.92214,-879.1482)"><path d=" m -673.67664,1221.6502 -231.2455,-231.24803 55.6165, -55.627 c 30.5891,-30.59485 56.1806,-55.627 56.8701,-55.627 0.6894, 0 79.8637,78.60862 175.9427,174.68583 l 174.6892,174.6858 174.6892, -174.6858 c 96.079,-96.07721 175.253196,-174.68583 175.942696, -174.68583 0.6895,0 26.281,25.03215 56.8701, 55.627 l 55.6165,55.627 -231.245496,231.24803 c -127.185,127.1864 -231.5279,231.248 -231.873,231.248 -0.3451,0 -104.688, -104.0616 -231.873,-231.248 z
-" fill="currentColor"></path></g></svg>
+  return `<details class="ssr-dir-node" data-wiki-path="${escapeHtml(root.path)}"${isExpand ? " open" : ""}><summary class="ssr-dir ${isExpand ? "ssr-dir-active" : ""}">
+  <span class="ssr-dir-btn"><svg class="TreeBtn" aria-hidden="true" focusable="false" viewBox="0 0 926.23699 573.74994" version="1.1" x="0px" y="0px" width="10" height="10"><g transform="translate(904.92214,-879.1482)"><path d=" m -673.67664,1221.6502 -231.2455,-231.24803 55.6165, -55.627 c 30.5891,-30.59485 56.1806,-55.627 56.8701,-55.627 0.6894, 0 79.8637,78.60862 175.9427,174.68583 l 174.6892,174.6858 174.6892, -174.6858 c 96.079,-96.07721 175.253196,-174.68583 175.942696, -174.68583 0.6895,0 26.281,25.03215 56.8701, 55.627 l 55.6165,55.627 -231.245496,231.24803 c -127.185,127.1864 -231.5279,231.248 -231.873,231.248 -0.3451,0 -104.688, -104.0616 -231.873,-231.248 z
+" fill="currentColor"></path></g></svg></span>
   <span class="ssr-div-name">${
     escapeHtml(parseTitle(root.name))
-  }</span></div><ul class="ssr-ul">${inner}</ul>`;
+  }</span></summary><ul class="ssr-ul">${inner}</ul></details>`;
 };
 
 let expandDirs = [];
 
-const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navTitle = currentNav, homeId) => {
+const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navTitle = currentNav, homeId, expandAll = false) => {
   const tree = parseTree(wiki);
   const sharedHome = homeId || getArray(tree.children).find((node) => !node.children && parseWikiLeaf(node.name).nav === "posts")?.name;
   const filter = (node, isRootChild = false) => {
@@ -128,7 +133,7 @@ const renderWikiMenu = (basename, wiki, md5Id, fPath, currentNav = "posts", navT
   });
   expandDirs = [];
   return {
-    menu: renderMenu(basename, tree, md5Id, fPath, true),
+    menu: renderMenu(basename, tree, md5Id, fPath, true, expandAll),
     expandDirs,
   };
 };

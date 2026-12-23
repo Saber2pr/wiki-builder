@@ -293,6 +293,7 @@ async function main() {
       pageNav,
       navTitles[pageNav] || pageNav,
       homeId,
+      expandAllMenu === "on",
     );
     const navHeaderLinks = navList
       .map(
@@ -706,7 +707,7 @@ async function main() {
       </main>
       <aside class="ssr-wiki-menu">
         <input class="ssr-directory-toggle" type="checkbox" id="ssr-directory-toggle" aria-label="${isChinese ? "切换文章目录" : "Toggle article navigation"}">
-        <label class="ssr-directory-label" for="ssr-directory-toggle">${isChinese ? "目录" : "Index"}</label>
+        <label class="ssr-directory-label" for="ssr-directory-toggle"><svg class="AniBtn-Glyph" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M7 9l5-5 5 5"/><path d="M7 15l5 5 5-5"/></svg></label>
         <nav aria-label="${isChinese ? "文章目录" : "Article navigation"}" style="margin: 3rem 0 10rem">${wikiMenu}</nav>
       </aside>
     </div>${bottomMarkup}</div><div id="root"></div>`,
