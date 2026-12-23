@@ -170,7 +170,7 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside,.ssr-wiki-menu,.ssr-
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside-Content { margin:40px 24px 96px; }
 html[data-wiki-design="reading"] .ssr-wiki-menu > nav { margin:40px 24px 96px !important; }
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A,.ssr-wiki-menu .ssr-a) {
-  color:var(--wiki-muted); padding:6px 12px; border:0; border-radius:6px;
+  display:block; color:var(--wiki-muted); padding:6px 12px; border:0; border-radius:6px;
   font-size:14px; line-height:1.65; font-weight:400; white-space:normal; overflow-wrap:anywhere;
 }
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A:hover,.ssr-wiki-menu .ssr-a:hover) { background:var(--wiki-panel); color:var(--wiki-ink); }
@@ -186,6 +186,20 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-
 html[data-wiki-design="reading"] .ssr-div-name:hover { color:inherit; outline:none; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Btn { color:var(--wiki-subtle); }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside :is(.Ul-Btn:hover,.Tree-Li:has(> .Ul-Name:hover) > .Ul-Btn) { color:var(--wiki-ink); }
+/* Match the static and React directory boxes, including nested lists. */
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside,.ssr-wiki-menu) { box-sizing:border-box; font-size:14px; line-height:1.65; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul,.ssr-wiki-menu .ssr-ul) { list-style:none; margin:0; padding:0 0 0 1.2rem; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-Tree-Root,.ssr-wiki-menu .ssr-tree-root) { list-style:none; margin:0; padding:0; }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Tree-Li { display:grid; grid-template-columns:16px minmax(0,1fr); line-height:1.65; overflow:visible; white-space:normal; }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Tree-Li > :is(.Ul,.Blog-A) { grid-column:1 / -1; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-div-name) { display:block; box-sizing:border-box; min-height:32px; margin:0; padding:6px 0; font-size:12px; line-height:1.6; overflow-wrap:anywhere; white-space:normal; }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Name { grid-column:2; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Btn,.ssr-dir-btn) { display:flex; align-items:center; justify-content:center; width:16px; }
+html[data-wiki-design="reading"] .ssr-dir { display:grid; grid-template-columns:16px minmax(0,1fr); min-height:32px; list-style:none; cursor:pointer; }
+html[data-wiki-design="reading"] .ssr-dir::-webkit-details-marker { display:none; }
+html[data-wiki-design="reading"] .ssr-dir .TreeBtn { transform:rotateX(0deg); }
+html[data-wiki-design="reading"] .ssr-dir-node[open] > .ssr-dir .TreeBtn { transform:rotateX(180deg); }
+html[data-wiki-design="reading"] .ssr-li { line-height:1.65; }
 html[data-wiki-design="reading"] :is(.ssr-directory-label,.Blog-Wiki .FullWinBtn,.Blog-Wiki .AniBtn,.Blog-Wiki .ScrollToTop) {
   color:var(--wiki-muted); background:var(--wiki-soft); border-color:var(--wiki-border); box-shadow:none;
 }
@@ -243,7 +257,7 @@ html[data-wiki-design="reading"].wiki-rss-reading .ssr-content-title { margin-to
   html[data-wiki-design="reading"] .ssr-wiki .ssr-content-title { margin-top:80px; }
   html[data-wiki-design="reading"] .ssr-wiki .ssr-wiki-menu { top:auto; height:0; }
   html[data-wiki-design="reading"] .ssr-wiki-menu > nav {
-    top:48px; margin:0 !important; padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px));
+    top:48px; width:100vw; max-width:none; border-left:0; margin:0 !important; padding:16px 16px calc(100px + env(safe-area-inset-bottom,0px));
     background:var(--wiki-soft); border-color:var(--wiki-line);
   }
   html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside { top:48px; padding-top:0; height:calc(100dvh - 48px); box-sizing:border-box; }
@@ -299,8 +313,11 @@ html[data-wiki-design="reading"] .Blog-Wiki .AniBtn:focus-visible {
 }
 @media(max-width:740px) {
   html[data-wiki-design="reading"] .ssr-directory-label {
+    display:flex; align-items:center; justify-content:center; border:1px solid var(--wiki-border);
     box-sizing:border-box; width:48px; height:48px; padding:0; border-radius:50%; text-align:center; line-height:48px;
   }
+  html[data-wiki-design="reading"] .ssr-directory-toggle { width:48px; height:48px; margin:0; padding:0; }
+  html[data-wiki-design="reading"] .ssr-directory-toggle:checked + .ssr-directory-label .AniBtn-Glyph path { transform:rotate(180deg); }
 }
 
 html[data-wiki-design="reading"] .Blog-Wiki .AniBtn-Col { align-items:center; justify-content:center; }
