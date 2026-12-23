@@ -24,6 +24,8 @@ html[data-wiki-design="reading"] #wiki-reading-progress {
   background:#e9a7bb; pointer-events:none; transform:scaleX(0); transform-origin:left center;
 }
 html[data-wiki-design="reading"][data-wiki-theme="dark"] #wiki-reading-progress { background:#f2b6c9; }
+/* Give the route loader sole use of the top edge, including its fade-out. */
+html[data-wiki-design="reading"].nprogress-busy #wiki-reading-progress { visibility:hidden; }
 html[data-wiki-design="reading"] body,
 html[data-wiki-design="reading"] #root-pre,
 html[data-wiki-design="reading"] #root > .main {
