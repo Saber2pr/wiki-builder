@@ -147,6 +147,7 @@ const exec = promisify(execFile);
     await wait(`location.pathname===${JSON.stringify(b)}`);
     await evaluate('new Promise(r=>setTimeout(r,500))');
     assert.equal(await evaluate('location.pathname'), b);
+    assert.equal(await evaluate('getComputedStyle(document.getElementById("wiki-reading-progress")).visibility'), 'visible');
     // Ordinary modified clicks/downloads keep their native default action.
     assert.deepEqual(await evaluate(`(()=>{return [{target:'_blank'},{download:''},{ctrlKey:true},{href:'/zh/feed.xml'},{href:'https://example.org/'}].map(options=>{const a=document.createElement('a');a.href=options.href||${JSON.stringify(a)};if('target'in options)a.target=options.target;if('download'in options)a.setAttribute('download','');document.body.append(a);let intercepted;const check=e=>{intercepted=e.defaultPrevented;e.preventDefault()};window.addEventListener('click',check,{once:true});a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,ctrlKey:!!options.ctrlKey}));a.remove();return intercepted})})()`), [false,false,false,false,false]);
     await browser('set', 'viewport', '390', '844');
@@ -172,6 +173,7 @@ const exec = promisify(execFile);
     // Both network failure and old/mixed deployments fall back to a document load.
     await go(a + '?fail=1');
     await wait('!document.getElementById("root-pre")');
+    assert.equal(await evaluate('getComputedStyle(document.getElementById("wiki-reading-progress")).visibility'), 'visible');
     assert.equal(await evaluate('window.navigationSentinel===undefined'), true);
     await evaluate('window.navigationSentinel=true');
     await go(b + '?incompatible=1');
@@ -206,7 +208,31 @@ const exec = promisify(execFile);
     await wait('!document.getElementById("root-pre") && typeof window.__navigateWiki === "function"');
     assert.equal(await evaluate('window.navigationSentinel===undefined'), true);
     assert.equal(await evaluate('location.pathname'), a);
-    console.log('PASS: shared shell, body/SEO/nav/tree, back/forward/scroll/anchors, 404, fullscreen, math, race cancellation, native links, mobile search/drawer, failure/version fallback, reload/native-return scroll, #top and canonical redirects');
+    // Both indicators share the top edge. The reading line must stay hidden
+    // throughout real navigation and the loader's fade-out, then recover.
+    for (const theme of ['light', 'dark']) {
+      await go(a + '?progress-origin=' + theme);
+      await wait('!document.documentElement.classList.contains("nprogress-busy")');
+      await evaluate(`document.documentElement.dataset.wikiTheme=${JSON.stringify(theme)}`);
+      await evaluate('(async()=>{scrollTo(0,500);await new Promise(r=>setTimeout(r,80));return true})()');
+      const target = b + '?slow=progress-' + theme;
+      const pending = await evaluate(`(() => {
+        const reading=document.getElementById('wiki-reading-progress');
+        window.savedReadingProgress=reading;
+        const before=getComputedStyle(reading).visibility;
+        window.__navigateWiki(${JSON.stringify(target)});
+        const loader=document.querySelector('#nprogress .bar');
+        return {before, busy:document.documentElement.classList.contains('nprogress-busy'),
+          reading:getComputedStyle(reading).visibility,
+          loader:!!loader && getComputedStyle(loader).visibility==='visible'};
+      })()`);
+      assert.deepEqual(pending, {before:'visible', busy:true, reading:'hidden', loader:true});
+      await wait(`location.pathname+location.search===${JSON.stringify(target)}`);
+      assert.equal(await evaluate(`!document.getElementById('nprogress') || getComputedStyle(document.getElementById('wiki-reading-progress')).visibility==='hidden'`), true);
+      await wait('!document.getElementById("nprogress") && !document.documentElement.classList.contains("nprogress-busy")');
+      assert.deepEqual(await evaluate(`({visible:getComputedStyle(document.getElementById('wiki-reading-progress')).visibility, same:document.getElementById('wiki-reading-progress')===savedReadingProgress})`), {visible:'visible', same:true});
+    }
+    console.log('PASS: shared shell, body/SEO/nav/tree, back/forward/scroll/anchors, 404, fullscreen, math, race cancellation, native links, mobile search/drawer, failure/version fallback, reload/native-return scroll, #top, canonical redirects and route/reading progress priority');
   } catch (error) {
     console.error(await evaluate(`JSON.stringify({url:location.href,scrollY,full:document.documentElement.className,drawer:document.querySelector('.WikiNav-Drawer')?.getBoundingClientRect().toJSON(),header:document.querySelector('header')?.getBoundingClientRect().toJSON(),htmlStyle:document.documentElement.getAttribute('style'),bodyStyle:document.body.getAttribute('style'),button:document.querySelector('.WikiNav-DrawerToggle')?.outerHTML,links:[...document.querySelectorAll('.WikiNav-Drawer a')].map(a=>({href:a.getAttribute('href'),rect:a.getBoundingClientRect().toJSON()}))})`).catch(() => 'diagnostic unavailable'));
     throw error;
