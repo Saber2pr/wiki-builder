@@ -12,6 +12,8 @@ test('navigation contract has one stable shell identity and JSON-only page liter
     'docs/Article.md': `---\ntitle: ${title}\n---\n内容 navigation-unique-body。`,
   }, { basename: '/zh' });
   const home = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  assert.equal((home.match(/id="wiki-reading-progress"/g) || []).length, 1);
+  assert.ok(home.indexOf('id="wiki-reading-progress"') < home.indexOf('id="root-pre"'));
   const article = fs.readFileSync(path.join(root, 'posts', getPathMd5Id('/blog/docs/Article.md'), 'index.html'), 'utf8');
   const marker = html => html.match(/<meta name="wiki-navigation" content="([^"]+)">/)[1];
   assert.match(marker(home), /^1:[a-f0-9]+$/);

@@ -19,6 +19,11 @@ html[data-wiki-design="reading"][data-wiki-theme="dark"] {
   --wiki-line:#34312e; --wiki-border:#49443f; --wiki-accent:#ff926b; --wiki-accent-text:#ff926b;
   --wiki-tint:#35251e; --wiki-on-ink:#1c1917; --wiki-input-fill:rgba(245,245,244,.035); --wiki-shadow:0 8px 32px #0003;
 }
+html[data-wiki-design="reading"] #wiki-reading-progress {
+  position:fixed; top:0; left:0; width:100%; height:2px; z-index:1101;
+  background:#e9a7bb; pointer-events:none; transform:scaleX(0); transform-origin:left center;
+}
+html[data-wiki-design="reading"][data-wiki-theme="dark"] #wiki-reading-progress { background:#f2b6c9; }
 html[data-wiki-design="reading"] body,
 html[data-wiki-design="reading"] #root-pre,
 html[data-wiki-design="reading"] #root > .main {
@@ -173,7 +178,11 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A-Active,.ssr-
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) {
   color:var(--wiki-subtle); font-size:12px; font-weight:500; letter-spacing:0; line-height:1.6;
 }
-html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-div-name:hover) { color:var(--wiki-ink); outline:none; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) { border-radius:4px; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:var(--wiki-panel); color:var(--wiki-ink); outline:none; }
+html[data-wiki-design="reading"] .ssr-div-name:hover { color:inherit; outline:none; }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Btn { color:var(--wiki-subtle); }
+html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside :is(.Ul-Btn:hover,.Tree-Li:has(> .Ul-Name:hover) > .Ul-Btn) { color:var(--wiki-ink); }
 html[data-wiki-design="reading"] :is(.ssr-directory-label,.Blog-Wiki .FullWinBtn,.Blog-Wiki .AniBtn,.Blog-Wiki .ScrollToTop) {
   color:var(--wiki-muted); background:var(--wiki-soft); border-color:var(--wiki-border); box-shadow:none;
 }

@@ -682,7 +682,7 @@ async function main() {
       )
       .replace(
         '<div id="root"></div>',
-        `<div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
+        `<div id="wiki-reading-progress" aria-hidden="true"></div><div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
     <details class="ssr-nav-drawer">
       <summary class="ssr-nav-toggle" aria-label="${isChinese ? "切换导航" : "Toggle navigation"}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
