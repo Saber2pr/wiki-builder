@@ -118,7 +118,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     })()`);
     assert.deepEqual(await directoryColors(), { text:'rgb(168, 162, 158)', arrow:'rgb(168, 162, 158)', background:'rgba(0, 0, 0, 0)' });
     await browser('find', 'first', '.Ul-Name', 'hover');
-    assert.deepEqual(await directoryColors(), { text:'rgb(255, 146, 107)', arrow:'rgb(255, 146, 107)', background:'rgba(0, 0, 0, 0)' });
+    assert.deepEqual(await directoryColors(), { text:'rgb(245, 245, 244)', arrow:'rgb(245, 245, 244)', background:'rgba(0, 0, 0, 0)' });
     await browser('open', base + '/404.html');
     await waitFor('!document.getElementById("root-pre") && document.querySelector("main")');
     assert.match(await browser('eval', 'document.querySelector("main").textContent'), /404/);
