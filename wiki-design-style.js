@@ -178,6 +178,8 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A-Active,.ssr-
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) {
   color:var(--wiki-subtle); font-size:12px; font-weight:500; letter-spacing:0; line-height:1.6;
 }
+/* Legacy dark CSS colors nested labels and SVGs directly; keep them in sync with the row. */
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.Blog-Wiki .Blog-Aside .Ul-Btn,.ssr-dir) * { color:inherit; }
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:transparent; color:var(--wiki-accent-text); outline:none; }
 html[data-wiki-design="reading"] .ssr-div-name:hover { color:inherit; outline:none; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Btn { color:var(--wiki-subtle); }
