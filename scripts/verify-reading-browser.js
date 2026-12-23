@@ -28,6 +28,7 @@ const { getPathMd5Id } = require('../renderWikiMenu');
       'README.md': '## 中文标题\n\n> 引用正文，保持一致的字体。\n\n原始段落。\n\n```typescript\nconst hello: string = "world";\n```\n\n|a|b|\n|---|---|\n|1|2|\n\n'
         + '普通文字段落。\n\n'.repeat(80) + '```python\nprint("later")\n```\n',
       '数学.md': '## 数学\n\n$$x^2 + y^2 = z^2$$\n',
+      '目录/文章.md': '目录里的文章。\n',
       '随笔/测试.md': '---\nnav: essays\nnavTitle: 我的随笔\n---\n随笔内容。\n',
     }, { lang: 'zh', title: 'Reading integration', gaAdsSlotHtml: '<div data-test-ad style="height:280px"></div>' });
     let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
@@ -99,6 +100,25 @@ const { getPathMd5Id } = require('../renderWikiMenu');
     await browser('open', base + '/?theme=dark');
     await waitFor('document.documentElement.dataset.wikiTheme === "dark" && !document.getElementById("root-pre")');
     assert.equal(await browser('eval', 'getComputedStyle(document.querySelector("blockquote")).backgroundColor'), 'rgb(32, 31, 29)');
+    await browser('set', 'viewport', '1440', '1000');
+    // Reproduce a late-loaded legacy dark stylesheet, which colors descendants
+    // directly. Checking only the outer .Ul-Name misses this regression.
+    await browser('eval', `(() => {
+      const style = document.createElement('style');
+      style.textContent = '* { color:white } .Blog .Ul-Name span { color:#6d6d6d } .Blog .Ul-Btn * { color:#6d6d6d }';
+      document.head.appendChild(style);
+      window.scrollTo(0, 0);
+    })()`);
+    await browser('hover', '.Themer');
+    const directoryColors = () => browser('eval', `(() => {
+      const label=document.querySelector('.Ul-Name'), arrow=label.previousElementSibling;
+      return { text:getComputedStyle(label.querySelector('span')).color,
+        arrow:getComputedStyle(arrow.querySelector('svg path')).color,
+        background:getComputedStyle(label).backgroundColor };
+    })()`);
+    assert.deepEqual(await directoryColors(), { text:'rgb(168, 162, 158)', arrow:'rgb(168, 162, 158)', background:'rgba(0, 0, 0, 0)' });
+    await browser('find', 'first', '.Ul-Name', 'hover');
+    assert.deepEqual(await directoryColors(), { text:'rgb(245, 245, 244)', arrow:'rgb(245, 245, 244)', background:'rgba(0, 0, 0, 0)' });
     await browser('open', base + '/404.html');
     await waitFor('!document.getElementById("root-pre") && document.querySelector("main")');
     assert.match(await browser('eval', 'document.querySelector("main").textContent'), /404/);

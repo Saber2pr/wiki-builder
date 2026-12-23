@@ -178,8 +178,9 @@ html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Blog-A-Active,.ssr-
 html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) {
   color:var(--wiki-subtle); font-size:12px; font-weight:500; letter-spacing:0; line-height:1.6;
 }
-html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.ssr-dir) { border-radius:4px; }
-html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:var(--wiki-panel); color:var(--wiki-ink); outline:none; }
+/* Legacy dark CSS colors nested labels and SVGs directly; keep them in sync with the row. */
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name,.Blog-Wiki .Blog-Aside .Ul-Btn,.ssr-dir) * { color:inherit; }
+html[data-wiki-design="reading"] :is(.Blog-Wiki .Blog-Aside .Ul-Name:hover,.ssr-dir:hover) { background:transparent; color:var(--wiki-ink); outline:none; }
 html[data-wiki-design="reading"] .ssr-div-name:hover { color:inherit; outline:none; }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside .Ul-Btn { color:var(--wiki-subtle); }
 html[data-wiki-design="reading"] .Blog-Wiki .Blog-Aside :is(.Ul-Btn:hover,.Tree-Li:has(> .Ul-Name:hover) > .Ul-Btn) { color:var(--wiki-ink); }
