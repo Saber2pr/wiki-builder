@@ -1,0 +1,23 @@
+scripts/verify-reading-browser.js
+  s_1cae13d6ddc4e7::t_0a5d4fd8876c86 31,103-121
+dist/index.js
+  s_1cae13d6ddc4e7::t_2afb363913a0b4 1427-1428
+wiki-design-style.js
+  s_1cae13d6ddc4e7::t_5ccc20f4604de3 181-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6482a0a068df02b7039452fcdfbcdc5c92a8520e",
+  "prompts": {},
+  "sessions": {
+    "s_1cae13d6ddc4e7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2356e-9ca5-7732-9d4e-c339be8d2c8a",
+        "model": "gpt-6.1-sol"
+      },
+      "human_author": "muhai <muhai.li@tuya.com>"
+    }
+  }
+}
