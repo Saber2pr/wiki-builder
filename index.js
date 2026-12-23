@@ -8,6 +8,7 @@ const { createRss } = require("./rss");
 const { selectRecentArticles, renderRecentList } = require("./recent-articles");
 const { readingStyle } = require("./reading-style");
 const { renderThirdPartyBootstrap } = require("./deferred-third-parties");
+const { prepareTemplateStyles } = require("./template-styles");
 const { loadBottomLinks, renderBottomLinks, bottomLinksStyle } = require("./bottom-links");
 const {
   renderWikiMenu,
@@ -146,7 +147,9 @@ async function main() {
   // inject static props
   // 1. add __wiki
   // 2. add content
-  const template = await fs.readFile("./release/index.html", "utf-8");
+  const preparedStyles = prepareTemplateStyles(await fs.readFile("./release/index.html", "utf-8"), "./release");
+  const template = preparedStyles.html;
+  const stylePreloads = preparedStyles.preloads.replaceAll('/__$basename$__', basename);
 
   // replace all js basename
   const releaseFiles = await fs.readdir("./release");
@@ -312,7 +315,7 @@ async function main() {
       )
       .replace(
         "<head>",
-        `<head>
+        `<head>${stylePreloads}
     <meta name="wiki-navigation" content="1:${navigationSite}">
     <title>${escapeHtml(documentTitle)}</title>
     <meta name="description" content="${escapeHtml(seoDescription)}">
