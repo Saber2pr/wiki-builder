@@ -55,7 +55,7 @@ const renderMenu = (
     if (!nodeMd5Id) return "";
     return `<a href="${basename}/${nodeNav}/${nodeMd5Id}/" class="ssr-a ${
       md5Id === nodeMd5Id ? "ssr-a-active" : ""
-    }">${escapeHtml(parseTitle(nodeName))}</a>`;
+    }"${parseTitle(nodeName) !== nodeName ? ` data-wiki-name="${escapeHtml(nodeName)}"` : ""}>${escapeHtml(parseTitle(nodeName))}</a>`;
   }
 
   if (isTreeRoot) {
@@ -72,7 +72,8 @@ const renderMenu = (
         if (!rendered) {
           return "";
         }
-        return `<li class="ssr-li">${rendered}</li>`;
+        const parent = item.path.slice(0, -(item.name.length + 1));
+        return `<li class="ssr-li"${!item.children && parent !== '/blog' ? ` data-wiki-parent="${escapeHtml(parent)}"` : ""}>${rendered}</li>`;
       })
       .filter(Boolean)
       .join("\n");

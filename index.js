@@ -22,7 +22,7 @@ const { createMdGitDatesJson } = require("./get-md-git-times");
 const { parseMdMeta, sanitizeNav, escapeHtml } = require("./parseMdMeta");
 const { resolvePageLanguage } = require("./page-metadata");
 const { createCloudflareConfig, withDeploymentMarker, purgeCloudflareAfterPages } = require("./cloudflare-cache");
-const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown } = require("./wiki-data");
+const { buildWikiMenu, scriptJSON, normalizeBasename, plainDescription, isContentMarkdown, selectHomeFile, collectMarkdownFiles, renderMarkdown, parseWikiLeaf } = require("./wiki-data");
 
 const converter = new showdown.Converter({ tables: true, tasklists: true, strikethrough: true });
 
@@ -149,6 +149,7 @@ async function main() {
   // 2. add content
   const preparedStyles = prepareTemplateStyles(await fs.readFile("./release/index.html", "utf-8"), "./release");
   const template = preparedStyles.html;
+  const nativeMenuData = template.includes('name="wiki-menu-data" content="dom-v1"');
   const stylePreloads = preparedStyles.preloads.replaceAll('/__$basename$__', basename);
 
   // replace all js basename
@@ -223,6 +224,10 @@ async function main() {
   const copyrightYear = new Date().getFullYear();
   const bottomMarkup = renderBottomLinks(bottomLinks, copyrightName || 'saber2pr', copyrightYear);
   await fs.writeFile("./wiki.txt", wikiMd5);
+  const wikiIndexUri = `${basename}/release/wiki-index.${require('node:crypto').createHash('sha256').update(wikiMd5).digest('hex').slice(0, 16)}.txt`;
+  if (nativeMenuData) await fs.writeFile(`.${wikiIndexUri.slice(basename.length)}`, wikiMd5);
+  const homeTitle = wikiMd5.split('\n').find(line => !line.startsWith(' ') && parseWikiLeaf(line).href === homeId);
+  const wikiHome = homeTitle ? { title: homeTitle, path: `/blog/${homeTitle}` } : null;
   // Preserve the old data endpoint when it does not collide with a source
   // directory or the wiki nav. Pages themselves always use the injected data.
   const legacyMenu = await fs.stat("./wiki").catch(() => null);
@@ -316,7 +321,7 @@ async function main() {
       )
       .replace(
         "<head>",
-        `<head>${stylePreloads}
+        () => `<head>${stylePreloads}
     <meta name="wiki-navigation" content="1:${navigationSite}">
     <title>${escapeHtml(documentTitle)}</title>
     <meta name="description" content="${escapeHtml(seoDescription)}">
@@ -325,7 +330,7 @@ async function main() {
     ${feedBase ? `<link rel="alternate" type="application/rss+xml" title="${escapeHtml(feedTitle)}" href="${escapeHtml(encodeURI(`${feedBase}/feed.xml`))}">` : ""}
     ${isNotFound ? '<meta name="robots" content="noindex,follow">' : ""}
     ${dateMetadata}${headHtmlMarkup}
-    <style>
+    <style${nativeMenuData ? ' data-wiki-critical' : ''}>
     html,
     body {
       padding: 0;
@@ -362,7 +367,7 @@ async function main() {
     }
     </style>
 
-    <style>
+    <style${nativeMenuData ? ' data-wiki-critical' : ''}>
       .ssr-a {
         color: #6d6d6d;
         text-decoration: none;
@@ -673,9 +678,11 @@ async function main() {
     window.__adsSlotHtml = ${scriptJSON(encodeURIComponent(gaAdsSlotHtml))}
     window.__i18nConfig = ${scriptJSON(i18nConfig ? JSON.parse(i18nConfig) : null)}
     window.__expandDirs = ${scriptJSON(expandDirs)}
-    window.__wiki = ${scriptJSON(wikiMd5)}
+    ${nativeMenuData ? `window.__wikiIndexUri = ${scriptJSON(wikiIndexUri)}
+    window.__wikiHome = ${scriptJSON(wikiHome)}` : `window.__wiki = ${scriptJSON(wikiMd5)}`}
     window.__headingIds = ${scriptJSON(rendered.headingIds)}
-    window.__blog = ${scriptJSON(encodeURIComponent(content))}
+    ${nativeMenuData ? 'window.__blogEncoding = "text"' : ''}
+    window.__blog = ${scriptJSON(nativeMenuData ? content : encodeURIComponent(content))}
     window.__updateTime = ${scriptJSON(isArticle && timeMap[md5Id] ? String(Math.floor(Date.parse(timeMap[md5Id].modified) / 1000)) : "")}
     window.__copyrightName = ${scriptJSON(copyrightName || "")}
     window.__giscusConfig = ${scriptJSON(giscusConfig)}
@@ -683,7 +690,7 @@ async function main() {
       )
       .replace(
         '<div id="root"></div>',
-        `<div id="wiki-reading-progress" aria-hidden="true"></div><div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
+        () => `<div id="wiki-reading-progress" aria-hidden="true"></div><div id="root-pre"><header class="ssr-topheader"><nav aria-label="${isChinese ? "主导航" : "Main navigation"}">
     <details class="ssr-nav-drawer">
       <summary class="ssr-nav-toggle" aria-label="${isChinese ? "切换导航" : "Toggle navigation"}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
@@ -722,6 +729,16 @@ async function main() {
         `<head>
       <link rel="icon" href="${iconUrl}" type="image/x-icon" />`,
       );
+    }
+
+    if (nativeMenuData) {
+      const critical = [];
+      outHtml = outHtml.replace(/<style data-wiki-critical>([\s\S]*?)<\/style>/g, (_, css) => {
+        critical.push(`<style>${css}</style>`);
+        return '';
+      });
+      // Keep the shared theme after legacy client rules, before the first paint.
+      outHtml = outHtml.replace('</head>', () => critical.join('') + '</head>');
     }
 
     return outHtml;

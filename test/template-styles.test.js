@@ -47,3 +47,17 @@ test('generated nested pages discover CSS before inline content and retain the o
     assert.doesNotMatch(html, /empty\.css|__\$basename\$__/);
   }
 });
+
+test('native shells reuse their critical theme while legacy and custom theme links stay intact', t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wiki-shared-theme-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.writeFileSync(path.join(dir, 'wiki-theme.abc123.css'), 'html{color:red}');
+  const link = '<link href="/__$basename$__/release/wiki-theme.abc123.css" rel="stylesheet">';
+  assert.equal(prepareTemplateStyles(link, dir).html, link);
+  const marker = '<meta name="wiki-menu-data" content="dom-v1">';
+  const result = prepareTemplateStyles(marker + link, dir);
+  assert.equal(result.html, marker);
+  assert.equal(result.preloads, '');
+  const custom = link.replace('rel=', 'media="print" rel=');
+  assert.equal(prepareTemplateStyles(marker + custom, dir).html, marker + custom);
+});
