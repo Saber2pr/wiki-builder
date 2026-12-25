@@ -48,7 +48,7 @@ node "$BUILDER_ROOT/scripts/measure-first-load.js" /absolute/path/to/generated-s
 
 ## Lighthouse 对照
 
-Lighthouse 13.9.0，Chrome 159.0.8154.113，Node 24.13.0；每次独立 Chrome、冷缓存，测量期间没有构建或其他浏览器测试。使用现有 `scripts/lighthouse-site.js`，同内容、同本地首页图片、同 gzip/缓存头，两侧关闭外部集成并保留广告占位。移动端默认模拟 412×823、DPR 1.75、RTT 150ms、1638.4kbps、4 倍 CPU 降速。
+Lighthouse 13.9.0，Chrome 159，Node 24.13.0；每次独立 Chrome、冷缓存，测量期间没有构建或其他浏览器测试。使用现有 `scripts/lighthouse-site.js`，同内容、同本地首页图片、同 gzip/缓存头，两侧关闭外部集成并保留广告占位。移动端默认模拟 412×823、DPR 1.75、RTT 150ms、1638.4kbps、4 倍 CPU 降速。
 
 首页和示例文章各三轮，交替顺序串行测量；桌面深色文章一组，共 14 份报告，无运行错误或警告。原始报告与汇总保存在仓库 `.preview/firstload-audit/`（不纳入 Git）。
 
