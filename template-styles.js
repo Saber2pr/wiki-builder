@@ -16,6 +16,8 @@ const prepareTemplateStyles = (html, releaseDir) => {
     try { css = fs.readFileSync(path.join(releaseDir, file[1]), 'utf8'); }
     catch { return tag; }
     if (!css.trim()) return '';
+    // Only the versioned native shell supplies the identical theme in its critical CSS.
+    if (html.includes('name="wiki-menu-data" content="dom-v1"') && /^wiki-theme\.[a-f0-9]+\.css$/.test(file[1])) return '';
     hints.add(`<link rel="preload" as="style" href="${href[2]}">`);
     return tag;
   });
